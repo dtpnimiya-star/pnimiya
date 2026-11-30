@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-11-26-84";
+const APP_VERSION = "2026-11-30-85";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -822,6 +822,7 @@ html.ios .btn.primary{box-shadow:0 6px 16px -10px var(--accent)}
     <button type="button" id="t-drill" data-tab="drill" data-perm="any" aria-selected="false" hidden><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><span class="lbl">תרגילי חירום</span></button>
     <button type="button" id="t-bud" data-tab="bud" data-perm="bud" aria-selected="false" hidden><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2M7 6V4h10v2"/></svg><span class="lbl">תקציב</span></button>
     <button type="button" id="t-beds" data-tab="beds" data-perm="stu" aria-selected="false" hidden><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7M3 14h18M3 18v2M21 18v2"/><rect x="6" y="6" width="5" height="3" rx="1"/></svg><span class="lbl">חדרים ומיטות</span></button>
+    <button type="button" id="t-clean" data-tab="clean" data-perm="any" aria-selected="false" hidden><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3l-4 9"/><path d="M6 13h12l-1.5 8h-9z"/><path d="M9 17v2M12 17v2M15 17v2"/></svg><span class="lbl">תורנויות ניקיון</span></button>
     <button type="button" id="t-cal" data-tab="cal" data-perm="any" aria-selected="false" hidden><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span class="lbl">לוח שנה</span></button>
     <button type="button" id="t-rooms" data-tab="rooms" data-perm="rooms" aria-selected="false" hidden><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><path d="M2 21h20M12 12h.01M16 7h3a1 1 0 0 1 1 1v13"/></svg><span class="lbl">בדיקת חדרים</span></button>
     <button type="button" id="t-maint" data-tab="maint" data-perm="any" aria-selected="false" hidden><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span class="lbl">תחזוקה</span><span class="badge" id="mtBadge" hidden></span></button>
@@ -1096,6 +1097,13 @@ html.ios .btn.primary{box-shadow:0 6px 16px -10px var(--accent)}
     </form>
     <div class="panel" id="bdCats" hidden></div>
     <div class="panel" id="bdList"></div>
+  </section>
+  <section id="tab-clean" hidden style="display:grid;gap:14px">
+    <div class="panel" id="clNow"></div>
+    <div class="panel" id="clWeek"></div>
+    <div class="panel" id="clRep"></div>
+    <div class="panel" id="clAreas"></div>
+    <div class="panel" id="clSet" hidden></div>
   </section>
   <section id="tab-drill" hidden style="display:grid;gap:14px">
     <div class="panel" id="drNow"></div>
@@ -2007,7 +2015,7 @@ function applyPerms(){
   $('topSum').hidden=!ok;
   const na=$('noAccess');na.hidden=ok;
   if(!ok){
-    ['home','count','morn','out','stu','mgr','sched','cal','rooms','maint','learn','clubs','shab','act','lights','roster','beds','meet','drill','bud','pw','rep','staff'].forEach(t=>$('tab-'+t).hidden=true);
+    ['home','count','morn','out','stu','mgr','sched','cal','rooms','maint','learn','clubs','shab','act','lights','roster','beds','meet','drill','bud','clean','pw','rep','staff'].forEach(t=>$('tab-'+t).hidden=true);
     const m={removed:['אין לך גישה','החשבון הזה לא רשום כאיש צוות. פנו למנהל הפנימייה.'],
       disabled:['הגישה שלך הושבתה','מנהל הפנימייה השבית את הגישה שלך. לפרטים, פנו אליו.'],
       none:['אין לך עדיין הרשאות','מנהל הפנימייה עוד לא הגדיר מה מותר לך לעשות. פנו אליו.'],
@@ -2046,7 +2054,7 @@ document.addEventListener('change',async e=>{
     else if(el.dataset.sact==='perm'){const s=S.staff.find(x=>x.id===id);const perms={...(s?.perms||{}),[el.dataset.k]:el.checked};await db.doc('staff/'+id).update({perms});toast('ההרשאות עודכנו')}
   }catch(err){fail(err)}
 });
-function renderAll(){netState();renderBeds();renderEm();renderDrill();renderBud();renderRoster();renderAc();renderLights();renderIns();renderMt();renderLearn();renderShab();renderTop();renderBreakdown();renderCount();renderMorn();renderOut();renderStudents();renderSheet();renderMgr();renderStaff();renderRep();renderCalNotes();renderSched();renderHome()}
+function renderAll(){netState();renderBeds();renderEm();renderDrill();renderClean();renderBud();renderRoster();renderAc();renderLights();renderIns();renderMt();renderLearn();renderShab();renderTop();renderBreakdown();renderCount();renderMorn();renderOut();renderStudents();renderSheet();renderMgr();renderStaff();renderRep();renderCalNotes();renderSched();renderHome()}
 
 /* ---------- sheet ---------- */
 function setRoomSel(sel,v){if(v&&![...sel.options].some(o=>o.value===v)){const o=document.createElement('option');o.textContent=v;sel.appendChild(o)}sel.value=v}
@@ -2191,7 +2199,7 @@ document.addEventListener('click',async e=>{
   if(e.target===$('nnBg')){closeNN();return}
   if(!b)return;
   if(b.dataset.tab){S.tab=b.dataset.tab;document.body.dataset.page=S.tab;document.querySelectorAll('.drawer-list button').forEach(x=>{x.setAttribute('aria-selected',x===b);if(x===b)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});$('pageTitle').textContent=b.querySelector('.lbl').textContent;if(S.menuOpen)menu(false);
-    ['home','count','morn','out','stu','mgr','sched','cal','rooms','maint','learn','clubs','shab','act','lights','roster','beds','meet','drill','bud','pw','rep','staff'].forEach(t=>$('tab-'+t).hidden=S.tab!==t);if(S.tab==='beds')renderBeds();if(S.tab==='out')renderGst(true);if(S.tab==='meet')renderMeet();if(S.tab==='drill')renderDrill();if(S.tab==='bud')renderBud();if(S.tab==='pw')renderPW();if(S.tab==='roster')renderRoster();if(S.tab==='lights')renderLights();if(S.tab==='act'){subAc();renderAc()}if(S.tab==='home')renderHome();if(S.tab==='rooms')subIns();if(S.tab==='maint'){subMt();renderMt()}if(S.tab==='learn'){subLn();renderLearn()}if(S.tab==='clubs'){subCl();if(has('learn')||has('count'))subLn();renderClubs(true)}if(S.tab==='shab'){subShab();renderShab()}if(S.tab==='staff')loadAudit();if(S.tab==='sched')renderSched();if(S.tab==='cal')renderCal();if(S.tab==='rep')renderRep();if(S.tab==='morn')renderMorn();if(S.tab==='mgr'){$('liveAlert').hidden=true;renderMgr()}if(S.tab==='staff')renderStaff();
+    ['home','count','morn','out','stu','mgr','sched','cal','rooms','maint','learn','clubs','shab','act','lights','roster','beds','meet','drill','bud','clean','pw','rep','staff'].forEach(t=>$('tab-'+t).hidden=S.tab!==t);if(S.tab==='beds')renderBeds();if(S.tab==='out')renderGst(true);if(S.tab==='meet')renderMeet();if(S.tab==='drill')renderDrill();if(S.tab==='clean'){subCl2();renderClean()}if(S.tab==='bud')renderBud();if(S.tab==='pw')renderPW();if(S.tab==='roster')renderRoster();if(S.tab==='lights')renderLights();if(S.tab==='act'){subAc();renderAc()}if(S.tab==='home')renderHome();if(S.tab==='rooms')subIns();if(S.tab==='maint'){subMt();renderMt()}if(S.tab==='learn'){subLn();renderLearn()}if(S.tab==='clubs'){subCl();if(has('learn')||has('count'))subLn();renderClubs(true)}if(S.tab==='shab'){subShab();renderShab()}if(S.tab==='staff')loadAudit();if(S.tab==='sched')renderSched();if(S.tab==='cal')renderCal();if(S.tab==='rep')renderRep();if(S.tab==='morn')renderMorn();if(S.tab==='mgr'){$('liveAlert').hidden=true;renderMgr()}if(S.tab==='staff')renderStaff();
     try{localStorage.setItem('pn-tab',S.tab)}catch{}navMerge();renderBnav();dgrpSync();window.scrollTo(0,0);return}
   if(b.dataset.act==='grade'){S.grade=S.grade===b.dataset.g?'':b.dataset.g;try{localStorage.setItem('pn-grade',S.grade)}catch{}renderAll();return}
   if(!db&&!['close','open','nnClose','nnCat','absLen','onlyOpen','onlyOpenM','mtab','insSel','theme','bigText','go','menuOpen','bRead','bShowAll','mtF','mtImg','lnT','lnGrade','lnClr','shNew','shCancel'].includes(b.dataset.act))return;
@@ -2382,6 +2390,21 @@ document.addEventListener('click',async e=>{
     case'emMark':{const E=S.em;if(!E)break;const id=b.dataset.id,v=E.marks?.[id]?.s===b.dataset.v?firebase.firestore.FieldValue.delete():{s:b.dataset.v,at:Date.now(),by:S.me,n:S.myName||''};buzz();try{await OW(db.doc('emergency/'+E.id).update({['marks.'+id]:v}))}catch(e){fail(e)}break}
     case'emF':S.emF=b.dataset.f||'';renderEm();break;
     case'drStart':drStart(b);break;
+    case'clChk':S.clChk=S.clChk===b.dataset.s?null:b.dataset.s;S.clRes={};renderClean();break;
+    case'clIt':{const k=b.dataset.i;S.clRes[k]=S.clRes[k]===true?false:S.clRes[k]===false?undefined:true;renderClean();break}
+    case'clAllOk':CL_ITEMS().forEach(x=>S.clRes[x.i]=true);renderClean();break;
+    case'cfSave':await cfSave();break;
+    case'clSub':await clSub();break;
+    case'clStk':S.clStk=!S.clStk;renderClean();break;
+    case'clStkGo':await clStkGo(b.dataset.i);break;
+    case'clStkOk':try{await OW(db.collection('shiftlog').add({k:'cofStkOk',ref:b.dataset.id,at:Date.now(),by:S.me,byName:S.myName||''}));toast('סומן שטופל')}catch(e){fail(e)}break;
+    case'clWk':S.clWk=addD(clWeekOf(),+b.dataset.d*7);renderClean();break;
+    case'clCopyWk':await clCopyWk();break;
+    case'clFix':await clFix();break;
+    case'clArea':await clArea(b);break;
+    case'clSetT':S.clSetO=!S.clSetO;renderClean();break;
+    case'clSetS':await clSetSave();break;
+    case'clCopyRep':clCopyRep();break;
     case'bdK':S.bdK=b.dataset.k;bdFormSync();break;
     case'bdPhX':S.bdPh=null;bdPhShow();break;
     case'bdImg':{const x=(S.exp||[]).find(y=>y.id===id);if(!x?.photo)break;const v=document.createElement('div');v.className='imgview';v.innerHTML=`<img src="${esc(x.photo)}" alt="">`;v.onclick=()=>v.remove();document.body.appendChild(v);break}
@@ -3795,7 +3818,7 @@ document.addEventListener('change',e=>{const id=e.target.dataset?.hmc;if(!id)ret
 {const m=$('hmMore');try{if(localStorage.getItem('pn-more')==='1')m.open=true}catch{}m.addEventListener('toggle',()=>{try{localStorage.setItem('pn-more',m.open?'1':'0')}catch{}})}
 applyHm();
 /* ---------- grouped side menu ---------- */
-const DGRP=[['main','',['home','count','lights','morn','out','stu']],['kids','תלמידים והורים',['pw','beds','rooms','learn','clubs','act','shab']],['plan','תכנון',['cal','sched','roster','maint','drill']],['admin','ניהול',['mgr','meet','rep','bud','staff']]];
+const DGRP=[['main','',['home','count','lights','morn','out','stu']],['kids','תלמידים והורים',['pw','beds','rooms','clean','learn','clubs','act','shab']],['plan','תכנון',['cal','sched','roster','maint','drill']],['admin','ניהול',['mgr','meet','rep','bud','staff']]];
 (function(){const list=document.querySelector('.drawer-list');if(!list)return;let closed=new Set(['plan']);try{const v=localStorage.getItem('pn-dgrp');if(v)closed=new Set(JSON.parse(v))}catch{}
   DGRP.forEach(([k,l,tabs])=>{const g=document.createElement('div');g.className='dgrp'+(closed.has(k)?' closed':'');g.dataset.g=k;
     g.innerHTML=(l?`<div class="dgrp-h" role="button" tabindex="0" aria-expanded="${!closed.has(k)}"><span>${l}</span><span class="ch" aria-hidden="true">▾</span></div>`:'')+'<div class="dgrp-b"></div>';
@@ -3930,6 +3953,82 @@ $('bdForm').addEventListener('submit',async e=>{e.preventDefault();if(S.ro||!db)
     let msg=k==='in'?'ההפקדה נרשמה':full?'ההוצאה נרשמה':'ההוצאה נשלחה לאישור';
     if(before&&before.C[v.cat]){const a=+before.C[v.cat].amt||0,u=before.by[v.cat]||{ok:0,pend:0},w=S.bud?.warn||80,p0=bdPct(u.ok+u.pend,a),p1=bdPct(u.ok+u.pend+amt,a);if(a&&p1>=100&&p0<100)msg+=' · ⚠ הסעיף עבר את התקציב';else if(a&&p1>=w&&p0<w)msg+=` · שים לב: הסעיף הגיע ל-${p1}%`}
     toast(msg)}catch(err){fail(err)}$('bdBtn').disabled=false});
+/* cleaning duties: settings/cleanduty {cof:{days:{date:{d,s}},wk:{0..4:{d,s}},items?,res,stockTo},areas:{list:[names],rooms:[..],start}}; events in shiftlog: cofChk{date,slot,res,ok,sid,note} cofSub{date,sid,why} cofStk{date,item,note} cofStkOk{ref} areaChk{wk,ai,room,ok} */
+const CL_DEF=[['sofa','פינת הספה','השולחן נקי ומנוגב, בלי כוסות ושאריות'],['k1','מטבח','השיש מנוגב'],['k2','מטבח','הכיור בלי כלים'],['k3','מטבח','אין שאריות אוכל, הכל במקום'],['stk','מלאי','קפה, סוכר, שוקו וכוסות – מלאים'],['bin','פח','הפח רוקן כשמלא ויש שקית חדשה']];
+const CL_ITEMS=()=>(S.cd?.cof?.items||CL_DEF).map(([i,g,t])=>({i,g,t}));
+const CL_STK=['קפה','סוכר','שוקו','כוסות','שקיות זבל','חומרי ניקוי'];
+const clDow=d=>new Date(d+'T12:00').getDay();
+const clShift=()=>{const n=new Date(),t=ymd(n);return n.getHours()<12?addD(t,-1):t};
+const clWeekOf=()=>{const d=S.clWk||clShift();return addD(d,-clDow(d))};
+const cfDuty=d=>{if(clDow(d)>4)return null;const C=S.cd?.cof||{};return C.days?.[d]||C.wk?.[clDow(d)]||null};
+const clEv=(k,f)=>(S.cl2||[]).filter(x=>x.k===k&&(!f||f(x)));
+const clSubOf=d=>clEv('cofSub',x=>x.date===d).sort((a,b)=>b.at-a.at)[0];
+const clActive=d=>{const D=cfDuty(d);if(!D)return null;const sb=clSubOf(d);return sb?sb.sid:D.d};
+const clChkOf=(d,sl)=>clEv('cofChk',x=>x.date===d&&x.slot===sl).sort((a,b)=>b.at-a.at)[0];
+const stName=id=>S.students.get(id)?.name||'';
+function subCl2(){if(!db||S.unCl2)return;S.unCl2=1;let first=true;S.subs.push(db.collection('shiftlog').where('k','in',['cofChk','cofSub','cofStk','cofStkOk','areaChk']).onSnapshot(q=>{S.cl2=q.docs.map(d=>({id:d.id,...d.data()}));
+  if(!first&&(S.mgr||S.owner))q.docChanges().forEach(c=>{const x=c.doc.data();if(c.type==='added'&&x.by!==S.me){if(x.k==='cofStk')notify('☕ חסר בפינת הקפה',x.item+(x.note?' – '+x.note:''),'stk-'+c.doc.id);if(x.k==='cofChk'&&!x.ok)notify('☕ בדיקת פינת הקפה לא עברה',(x.slot==='eve'?'ערב':'בוקר')+' · '+stName(x.sid),'chk-'+c.doc.id)}});first=false;renderClean()},()=>{}))}
+const clCan=()=>!S.ro&&!!S.access,clMgr=()=>!S.ro&&(S.owner||has('mgr'));
+const stOpts=(v,emp)=>`<option value="">${emp||'—'}</option>`+[...S.students.values()].filter(s=>!s.left).sort((a,b)=>(a.name||'').localeCompare(b.name||'','he')).map(s=>`<option value="${s.id}"${s.id===v?' selected':''}>${esc(s.name)} · ${esc(s.grade||'')}</option>`).join('');
+async function cfSave(){const sl=S.clChk,d=clShift(),its=CL_ITEMS();if(its.some(x=>S.clRes[x.i]===undefined)){toast('סמנו ✓ או ✗ בכל סעיף');return}
+  const ok=its.every(x=>S.clRes[x.i]===true),note=($('clNote')?.value||'').trim().slice(0,200);
+  try{await OW(db.collection('shiftlog').add({k:'cofChk',date:d,slot:sl,res:{...S.clRes},ok,note,sid:clActive(d)||'',at:Date.now(),by:S.me,byName:S.myName||''}));S.clChk=null;S.clRes={};toast(ok?'✓ הבדיקה נשמרה – הכל תקין':'הבדיקה נשמרה – יש ליקויים')}catch(e){fail(e)}}
+async function clSub(){const d=clShift(),D=cfDuty(d);if(!D?.s){toast('לא הוגדר ממלא מקום ליום הזה');return}const cur=clActive(d);if(cur===D.s){toast('ממלא המקום כבר תורן');return}
+  const why=prompt(`להעביר את התורנות ל${stName(D.s)}? למה ${stName(D.d)} לא יכול? (לא חובה)`,'');if(why===null)return;
+  try{await OW(db.collection('shiftlog').add({k:'cofSub',date:d,sid:D.s,why:why.slice(0,120),at:Date.now(),by:S.me,byName:S.myName||''}));toast('התורנות הועברה לממלא המקום')}catch(e){fail(e)}}
+async function clStkGo(item){const note=prompt('חסר: '+item+'. פרטים (לא חובה)','');if(note===null)return;try{await OW(db.collection('shiftlog').add({k:'cofStk',date:clShift(),item,note:note.slice(0,120),at:Date.now(),by:S.me,byName:S.myName||''}));S.clStk=false;toast('הדיווח נשלח למנהלים')}catch(e){fail(e)}}
+async function clSetDays(upd){await OW(db.doc('settings/cleanduty').set({cof:{days:upd}},{merge:true}))}
+async function clCopyWk(){const w=clWeekOf(),prev=addD(w,-7),u={};for(let i=0;i<5;i++){const D=cfDuty(addD(prev,i));if(D)u[addD(w,i)]={d:D.d||'',s:D.s||''}}if(!Object.keys(u).length){toast('אין שיבוץ בשבוע הקודם');return}try{await clSetDays(u);toast('השיבוץ הועתק מהשבוע הקודם')}catch(e){fail(e)}}
+async function clFix(){const w=clWeekOf(),wk={};for(let i=0;i<5;i++){const D=cfDuty(addD(w,i));if(D)wk[i]={d:D.d||'',s:D.s||''}}if(!confirm('לקבוע את השיבוץ של השבוע הזה כשיבוץ הקבוע לכל השבועות שלא שובצו?'))return;try{await OW(db.doc('settings/cleanduty').set({cof:{wk}},{merge:true}));toast('נשמר כשיבוץ קבוע')}catch(e){fail(e)}}
+const clRooms=()=>{const A=S.cd?.areas;if(A?.rooms?.length)return A.rooms;const svc=new Set(SVC_ROOMS.map(x=>x[0]).concat(['114','115']));return [...new Set([...S.students.values()].filter(s=>!s.left&&s.room).map(s=>String(s.room)))].filter(r=>!svc.has(r)).sort((a,b)=>a.localeCompare(b,'he',{numeric:true}))};
+const CL_AREAS=['מועדון','מקלחות','שירותים','מסדרון קומה א','מסדרון קומה ב','פינת הקפה – ניקיון יסודי'];
+const clAreas=()=>S.cd?.areas?.list?.length?S.cd.areas.list:CL_AREAS;
+function clAreaWeek(w){const st=S.cd?.areas?.start||'2026-11-29',n=Math.floor((new Date(w+'T12:00')-new Date(st+'T12:00'))/(7*864e5)),R=clRooms(),A=clAreas();return A.map((a,i)=>({a,i,room:R.length?R[((i+n)%R.length+R.length)%R.length]:''}))}
+async function clArea(b){const w=b.dataset.w,ai=+b.dataset.ai,room=b.dataset.r,ok=b.dataset.ok==='1';try{await OW(db.collection('shiftlog').add({k:'areaChk',wk:w,ai,room,ok,at:Date.now(),by:S.me,byName:S.myName||''}));toast(ok?'סומן: בוצע':'סומן: לא בוצע')}catch(e){fail(e)}}
+async function clSetSave(){const it=$('clSetIt').value.split('\n').map(x=>x.trim()).filter(Boolean).map((t,i)=>{const m=t.split('|');return m.length>1?['c'+i,m[0].trim(),m.slice(1).join('|').trim()]:['c'+i,'כללי',t]});
+  const ar=$('clSetAr').value.split('\n').map(x=>x.trim()).filter(Boolean),rm=$('clSetRm').value.split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
+  try{await OW(db.doc('settings/cleanduty').set({cof:{items:it.length?it:CL_DEF,res:$('clSetRes').value.trim().slice(0,120),stockTo:$('clSetTo').value.trim().slice(0,80)},areas:{list:ar,rooms:rm}},{merge:true}));S.clSetO=false;toast('ההגדרות נשמרו')}catch(e){fail(e)}}
+function clRepRows(w){return [0,1,2,3,4].map(i=>{const d=addD(w,i),D=cfDuty(d),act=clActive(d),e=clChkOf(d,'eve'),m=clChkOf(d,'morn'),sb=clSubOf(d),stk=clEv('cofStk',x=>x.date===d);
+  const fails=[e,m].filter(x=>x&&!x.ok).flatMap(x=>CL_ITEMS().filter(it=>x.res?.[it.i]===false).map(it=>it.t));return {d,D,act,e,m,sb,stk,ok:!!(e?.ok&&m?.ok),fails}})}
+function clCopyRep(){const w=clWeekOf(),rows=clRepRows(w),dn=['ראשון','שני','שלישי','רביעי','חמישי'];
+  const t=`☕ דוח תורנות פינת הקפה – שבוע ${fmtShort(w)}\n`+rows.map((r,i)=>`${dn[i]}: ${r.act?stName(r.act):'לא שובץ'}${r.sb?' (ממלא מקום)':''} · ערב ${r.e?(r.e.ok?'✓':'✗'):'—'} · בוקר ${r.m?(r.m.ok?'✓':'✗'):'—'}${r.fails.length?' · ליקויים: '+[...new Set(r.fails)].join(', '):''}${r.stk.length?' · חסר: '+r.stk.map(x=>x.item).join(', '):''}`).join('\n')+`\n\nסה"כ ${rows.filter(r=>r.ok).length} מתוך ${rows.filter(r=>r.D).length} ימים עברו בהצלחה.`;
+  try{navigator.clipboard.writeText(t);toast('הדוח הועתק')}catch{prompt('העתיקו:',t)}}
+function renderClean(){if(S.tab!=='clean'||!$('clNow'))return;const d=clShift(),D=cfDuty(d),act=clActive(d),sb=clSubOf(d),can=clCan(),mg=clMgr(),h=new Date().getHours(),its=CL_ITEMS();
+  const chip=c=>c?`<span class="chip ${c.ok?'ok':'bad'}">${c.ok?'✓ תקין':'✗ ליקויים'} · ${hm(c.at)} · ${esc(c.byName||'')}</span>`:'<span class="chip">טרם נבדק</span>';
+  const e=clChkOf(d,'eve'),m=clChkOf(d,'morn'),dn=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+  const openStk=clEv('cofStk').filter(x=>!clEv('cofStkOk',y=>y.ref===x.id).length&&Date.now()-x.at<10*864e5).sort((a,b)=>b.at-a.at);
+  let H=`<h2>☕ פינת הקפה – משמרת ${h<12?'אמש':'הערב'} (יום ${dn[clDow(d)]})</h2>`;
+  if(!D)H+=`<span class="muted">${clDow(d)>4?'אין תורנות בסוף השבוע.':'לא שובץ תורן ליום הזה.'}${mg&&clDow(d)<=4?' אפשר לשבץ למטה.':''}</span>`;
+  else{const s=S.students.get(act);H+=`<div class="item" style="border:0;padding:4px 0">${s?av(s):''}<span class="name" style="flex:1">${esc(stName(act)||'—')} <span class="chip ${sb?'warn':'ok'}">${sb?'ממלא מקום':'תורן'}</span><span class="meta">${s?esc(s.grade||'')+(s.room?' · חדר '+esc(s.room):''):''}${sb?' · במקום '+esc(stName(D.d))+(sb.why?' ('+esc(sb.why)+')':''):D.s?' · ממלא מקום: '+esc(stName(D.s)):''}</span></span></div>
+    <div style="display:grid;gap:6px"><div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><b>🌙 בדיקת ערב (לפני סגירה)</b>${chip(e)}</div><div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><b>☀️ בדיקת בוקר (אחרי ארוחת בוקר)</b>${chip(m)}</div></div>
+    ${can?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn ${!e&&h>=12?'primary':''}" type="button" data-act="clChk" data-s="eve">🌙 בדיקת ערב</button><button class="btn ${!m&&h<12?'primary':''}" type="button" data-act="clChk" data-s="morn">☀️ בדיקת בוקר</button>${D.s&&!sb?`<button class="btn" type="button" data-act="clSub">🔁 העבר לממלא מקום</button>`:''}<button class="btn" type="button" data-act="clStk">📦 חסר במלאי</button></div>`:''}`;
+    if(S.clChk&&can){const R=S.clRes||{},grp=[...new Set(its.map(x=>x.g))];H+=`<div class="panel" style="background:var(--soft);display:grid;gap:8px;margin-top:8px"><b>${S.clChk==='eve'?'🌙 בדיקת ערב':'☀️ בדיקת בוקר'} – ${esc(stName(act))}</b><span class="muted" style="font-size:.85rem">לחיצה אחת ✓, שתיים ✗, שלוש מבטלת.</span>
+      ${grp.map(g=>`<div><div class="meta" style="font-weight:700">${esc(g)}</div>${its.filter(x=>x.g===g).map(x=>`<button type="button" class="btn small" data-act="clIt" data-i="${x.i}" style="display:flex;width:100%;justify-content:flex-start;gap:8px;margin-top:4px;${R[x.i]===true?'background:color-mix(in srgb,var(--ok) 16%,transparent)':R[x.i]===false?'background:color-mix(in srgb,var(--bad) 16%,transparent)':''}"><b style="width:18px">${R[x.i]===true?'✓':R[x.i]===false?'✗':'○'}</b>${esc(x.t)}</button>`).join('')}</div>`).join('')}
+      <input id="clNote" maxlength="200" placeholder="הערה (לא חובה)"><div class="row" style="gap:6px"><button class="btn small" type="button" data-act="clAllOk">הכל תקין</button><button class="btn small primary" type="button" data-act="cfSave">שמירת הבדיקה</button></div></div>`}
+    if(S.clStk&&can)H+=`<div class="panel" style="background:var(--soft);display:grid;gap:8px;margin-top:8px"><b>📦 מה חסר?</b><div class="row" style="gap:6px;flex-wrap:wrap">${CL_STK.map(x=>`<button class="btn small" type="button" data-act="clStkGo" data-i="${x}">${x}</button>`).join('')}</div>${S.cd?.cof?.res?`<span class="meta">המלאי הרזרבי: ${esc(S.cd.cof.res)}</span>`:''}${S.cd?.cof?.stockTo?`<span class="meta">מעדכנים את: ${esc(S.cd.cof.stockTo)}</span>`:''}</div>`}
+  if(openStk.length)H+=`<div style="margin-top:8px"><b>📦 חוסרים שדווחו</b>${openStk.map(x=>`<div class="item" style="border:0;padding:4px 0"><span class="name" style="flex:1">${esc(x.item)}${x.note?' – '+esc(x.note):''}<span class="meta">${esc(when(x.at))} · ${esc(x.byName||'')}</span></span>${mg?`<button class="btn small" type="button" data-act="clStkOk" data-id="${x.id}">טופל ✓</button>`:''}</div>`).join('')}</div>`;
+  $('clNow').innerHTML=H;
+  // week schedule
+  const w=clWeekOf();$('clWeek').innerHTML=`<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><h2>📅 שיבוץ שבועי</h2><span class="row" style="gap:4px"><button class="btn small" type="button" data-act="clWk" data-d="-1">‹ קודם</button><span class="muted">שבוע ${fmtShort(w)}</span><button class="btn small" type="button" data-act="clWk" data-d="1">הבא ›</button></span></div>
+   <div class="list">${[0,1,2,3,4].map(i=>{const dd=addD(w,i),X=cfDuty(dd)||{},own=S.cd?.cof?.days?.[dd];return `<div class="item" style="flex-wrap:wrap;gap:6px"><b style="width:62px">${dn[i]}<span class="meta">${fmtShort(dd)}</span></b>${mg?`<label style="flex:1;min-width:140px" class="meta">תורן<select data-cld="${dd}" data-f="d">${stOpts(X.d)}</select></label><label style="flex:1;min-width:140px" class="meta">ממלא מקום<select data-cld="${dd}" data-f="s">${stOpts(X.s)}</select></label>`:`<span style="flex:1">${esc(stName(X.d)||'—')}<span class="meta">ממלא מקום: ${esc(stName(X.s)||'—')}</span></span>`}${!own&&X.d?'<span class="chip">קבוע</span>':''}</div>`}).join('')}</div>
+   ${mg?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn small" type="button" data-act="clCopyWk">העתק מהשבוע הקודם</button><button class="btn small" type="button" data-act="clFix">קבע כשיבוץ קבוע</button></div>`:''}`;
+  // weekly report
+  const rows=clRepRows(w),done=rows.filter(r=>r.ok).length,tot=rows.filter(r=>r.D).length;
+  $('clRep').innerHTML=`<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><h2>📊 דוח שבועי – פינת הקפה</h2><button class="btn small" type="button" data-act="clCopyRep">📋 העתק דוח</button></div>
+   <div class="cnt"><span class="pill ${done===tot&&tot?'ok':''}">${done}/${tot} ימים עברו בהצלחה</span></div>
+   <div class="list">${rows.map((r,i)=>`<div class="item" style="flex-wrap:wrap"><b style="width:62px">${dn[i]}</b><span class="name" style="flex:1">${esc(r.act?stName(r.act):'לא שובץ')}${r.sb?' <span class="chip warn">ממלא מקום</span>':''}<span class="meta">ערב ${r.e?(r.e.ok?'✓':'✗'):'—'} · בוקר ${r.m?(r.m.ok?'✓':'✗'):'—'}${r.fails.length?' · ליקויים: '+esc([...new Set(r.fails)].join(', ')):''}${r.stk.length?' · חסר: '+esc(r.stk.map(x=>x.item).join(', ')):''}</span></span></div>`).join('')}</div>`;
+  // common areas
+  const A=clAreaWeek(w),ach=clEv('areaChk',x=>x.wk===w);
+  $('clAreas').innerHTML=`<h2>🧹 שטחים משותפים – סבב חדרים (שבוע ${fmtShort(w)})</h2><span class="muted" style="font-size:.85rem">כל שבוע החדרים מתחלפים אוטומטית בין השטחים.</span>
+   <div class="list">${A.map(x=>{const c=ach.filter(y=>y.ai===x.i).sort((a,b)=>b.at-a.at)[0];return `<div class="item" style="flex-wrap:wrap"><span class="name" style="flex:1">${esc(x.a)}<span class="meta">${x.room?'חדר '+esc(x.room):'אין חדרים מוגדרים'}${c?` · ${c.ok?'✓ בוצע':'✗ לא בוצע'} (${esc(c.byName||'')} ${esc(when(c.at))})`:''}</span></span>${can&&x.room?`<button class="btn small${c?.ok?'':' primary'}" type="button" data-act="clArea" data-w="${w}" data-ai="${x.i}" data-r="${esc(x.room)}" data-ok="1">✓ בוצע</button><button class="btn small" type="button" data-act="clArea" data-w="${w}" data-ai="${x.i}" data-r="${esc(x.room)}" data-ok="0">✗</button>`:''}</div>`}).join('')}</div>
+   <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn small" type="button" data-act="go" data-to="rooms">🛏 ניקיון חדרים (רביעי) ובדיקת חדרים</button>${mg?`<button class="btn small" type="button" data-act="clSetT">⚙ הגדרות</button>`:''}</div>`;
+  $('clSet').hidden=!(mg&&S.clSetO);if(mg&&S.clSetO){const C=S.cd||{};$('clSet').innerHTML=`<h2>⚙ הגדרות תורנויות ניקיון</h2>
+   <label>דף הבדיקה של פינת הקפה (שורה לכל סעיף, אפשר "קבוצה | סעיף")<textarea id="clSetIt" rows="7">${esc(CL_ITEMS().map(x=>x.g+' | '+x.t).join('\n'))}</textarea></label>
+   <div class="grid2"><label>איפה המלאי הרזרבי?<input id="clSetRes" value="${esc(C.cof?.res||'')}" placeholder="למשל: ארון במחסן 106/1"></label><label>את מי מעדכנים כשחסר?<input id="clSetTo" value="${esc(C.cof?.stockTo||'')}" placeholder="למשל: אב הבית"></label></div>
+   <label>שטחים משותפים (שורה לכל שטח)<textarea id="clSetAr" rows="5">${esc(clAreas().join('\n'))}</textarea></label>
+   <label>חדרים בסבב (מופרדים בפסיק)<textarea id="clSetRm" rows="2">${esc(clRooms().join(', '))}</textarea></label>
+   <div class="row" style="gap:6px"><button class="btn primary small" type="button" data-act="clSetS">שמירה</button><button class="btn small" type="button" data-act="clSetT">ביטול</button></div>`}
+  document.querySelectorAll('[data-cld]').forEach(sel=>sel.onchange=async()=>{const dd=sel.dataset.cld,X={...(cfDuty(dd)||{})};X[sel.dataset.f]=sel.value;try{await clSetDays({[dd]:{d:X.d||'',s:X.s||''}});toast('נשמר')}catch(e){fail(e)}})}
 /* emergency drills (settings/drills: d.<id>={type,st:'plan'|'run'|'done',date,time,note,eid,startAt,endAt,sum,good,bad,mins,cnt}) */
 const DR_T={missile:['🚀','ירי טילים',['עם האזעקה כולם נכנסים מיד למרחב המוגן הקרוב (ממ"ד / מקלט), בלי לאסוף חפצים.','המדריך בודק שהדלת והחלון של המרחב המוגן סגורים.','ספירה שמית במרחב המוגן – מסמנים כל תלמיד באפליקציה.','ממתינים במרחב המוגן לפי הנחיות פיקוד העורף.','יוצאים רק אחרי הודעה מסודרת.']],
  quake:['🌍','רעידת אדמה',['בזמן הרעד: אם אפשר לצאת מהר ובבטחה – יוצאים לשטח פתוח, רחוק ממבנים.','אם אי אפשר – לממ"ד; אם אין – לחדר המדרגות; ואם גם זה לא – מתחת לרהיט כבד.','לא משתמשים במעלית, מתרחקים מחלונות וארונות.','אחרי הרעד: יציאה מסודרת לנקודת הכינוס.','ספירה שמית בנקודת הכינוס – מסמנים כל תלמיד באפליקציה.']],
@@ -4293,6 +4392,7 @@ function nowActs(){const A=[],n=Date.now(),d=new Date(),today=ymd(d),m0=d.getHou
   if(has('out')||S.mgr){const ok=(S.pa||[]).filter(x=>!isGrp(x)&&x.status==='ok'&&!x.used&&S.students.has(x.sid)&&!isOut(x.sid)&&n-x.at<2*864e5);if(ok.length)A.push([2,'✅',ok.length===1?'הגיע אישור הורים ליציאה':ok.length+' אישורי הורים ליציאה הגיעו',ok.slice(0,3).map(x=>S.students.get(x.sid).name).join(', ')+' – אפשר לרשום יציאה','out'])}
   if(canClA()&&S.cl)clOn(today).forEach(x=>{const reg=(x.sids||[]).filter(id=>S.students.has(id));if(!reg.length||!x.from)return;const f=toMin(x.from),t=x.to?toMin(x.to):f+60;if(m0<f-20||m0>t+120)return;const At=clAttOf(x.id,today)||{},dn=reg.filter(id=>(At.came||[]).includes(id)||(At.absent||[]).includes(id)).length;if(dn>=reg.length)return;
     A.push([m0<f?3:2,x.emo||'🎯',`חוג ${x.name} – `+(m0<f?'מתחיל ב-'+x.from:'סימון נוכחות'),`${dn}/${reg.length} סומנו`,'clubs'])});
+  try{if(S.cd&&S.cl2){const sd=clShift(),act=clActive(sd),hh=d.getHours();if(act){const nm=stName(act);if(hh>=21&&!clChkOf(sd,'eve'))A.push([1,'☕','בדיקת ערב בפינת הקפה','התורן: '+nm+' – לבדוק לפני סגירה','clean']);else if(hh>=7&&hh<11&&!clChkOf(sd,'morn'))A.push([1,'☕','בדיקת בוקר בפינת הקפה','התורן: '+nm+' – אחרי ארוחת הבוקר','clean']);else if(hh>=18)A.push([2,'☕','תורן פינת הקפה הערב',nm,'clean'])}}}catch(e){}
   return A.sort((a,b)=>a[0]-b[0])}
 function renderHome(){
   if(db&&S.access)subShab();
@@ -4543,6 +4643,7 @@ function subscribeAll(){
       if(!first)q.docChanges().forEach(c=>{const x=c.doc.data();if(c.type==='added'&&x.by!==S.me&&x.kind!=='in')notify('🧾 הוצאה חדשה לאישור',`${x.byName||''}: ${bdMoney(x.amt)}${x.desc?' – '+x.desc:''}`,'exp-'+c.doc.id)});first=false;up()},()=>{}))}
     else{S.subs.push(db.collection('expenses').where('by','==',S.me).onSnapshot(q=>{P.mine=q.docs.map(d=>({id:d.id,...d.data()}));up()},()=>{}));
       S.subs.push(db.collection('expenses').where('kind','==','in').onSnapshot(q=>{P.ins=q.docs.map(d=>({id:d.id,...d.data()}));up()},()=>{}))}}
+  S.subs.push(db.doc('settings/cleanduty').onSnapshot(d=>{S.cd=d.exists?d.data():{};renderClean()},()=>{}));S.unCl2=0;subCl2();
   S.subs.push(db.doc('settings/drills').onSnapshot(d=>{S.drD=d.exists?d.data():{};renderDrill();renderEm()},()=>{}));
   S.subs.push(db.doc('settings/meet').onSnapshot(d=>{S.meet=d.exists?d.data():{};if(S.tab==='meet')renderMeet();if(S.sel)renderSheet()},()=>{}));
   S.subs.push(db.doc('settings/cal').onSnapshot(d=>{S.calOv=d.exists?(d.data().ev||{}):{};applyCal();renderCal();renderCalNotes();renderHome();if(S.tab==='shab')renderShab?.()},()=>{}));
