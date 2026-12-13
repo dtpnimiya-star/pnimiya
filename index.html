@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-12-14-89";
+const APP_VERSION = "2026-12-14-90";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -812,6 +812,26 @@ html.ios .btn.primary{box-shadow:0 6px 16px -10px var(--accent)}
 }
 
 
+
+/* v90: chat stars/bg, maint scope, agenda, docs */
+.ch-msgs[data-bg="dots"]{background-image:radial-gradient(color-mix(in srgb,var(--accent) 22%,transparent) 1.2px,transparent 1.3px);background-size:16px 16px}
+.ch-msgs[data-bg="grid"]{background-image:linear-gradient(color-mix(in srgb,var(--accent) 10%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--accent) 10%,transparent) 1px,transparent 1px);background-size:22px 22px}
+.ch-msgs[data-bg="waves"]{background-image:repeating-radial-gradient(circle at 0 100%,transparent 0 14px,color-mix(in srgb,var(--accent) 9%,transparent) 14px 16px);background-size:48px 48px}
+.ch-msgs[data-bg="sky"]{background:linear-gradient(180deg,#DCEEFB,#F3F9FE)}.ch-msgs[data-bg="sand"]{background:linear-gradient(180deg,#F4EBDD,#FBF6EE)}.ch-msgs[data-bg="mint"]{background:linear-gradient(180deg,#DDF2E8,#F2FBF6)}
+:root[data-theme="dark"] .ch-msgs[data-bg="sky"],:root[data-theme="dark"] .ch-msgs[data-bg="sand"],:root[data-theme="dark"] .ch-msgs[data-bg="mint"]{filter:brightness(.35)}
+.chbg-sw{display:inline-block;width:16px;height:16px;border-radius:50%;margin-inline-end:5px;vertical-align:middle;border:1px solid var(--line);background:var(--bg)}.chbg-sw[data-bg="dots"]{background:radial-gradient(var(--accent) 1px,var(--bg) 1.5px) 0 0/5px 5px}.chbg-sw[data-bg="grid"]{background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/5px 5px,var(--bg)}.chbg-sw[data-bg="waves"]{background:repeating-radial-gradient(circle,var(--bg) 0 2px,var(--accent) 2px 3px)}.chbg-sw[data-bg="sky"]{background:#CFE6F8}.chbg-sw[data-bg="sand"]{background:#EADCC4}.chbg-sw[data-bg="mint"]{background:#CBEBDB}
+.ch-x .chips button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.mt-scope{display:flex;gap:6px;background:color-mix(in srgb,var(--accent) 7%,var(--surface));padding:4px;border-radius:999px}.mt-scope button{flex:1;border:0;background:none;border-radius:999px;padding:8px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer}.mt-scope button[aria-pressed="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+#mtRings .rg{position:relative}#mtRings .rg>span:first-child{position:relative;display:grid;place-items:center}#mtRings .rg b{font-size:1.2rem}
+.cal-d.sel{outline:2px solid var(--accent);outline-offset:-2px}.cal-d .agdots{display:flex;gap:2px;margin-top:auto}.cal-d .agdots i{width:6px;height:6px;border-radius:50%}
+.ag{display:grid;gap:10px}.ag-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ag-nav>div{flex:1;display:grid;text-align:center;min-width:140px}.ag-nav .rb{width:36px;height:36px}
+.ag-i{display:grid;gap:4px;border-inline-start:4px solid var(--agc);background:color-mix(in srgb,var(--agc) 8%,var(--surface));border-radius:12px;padding:10px 12px}.ag-t{display:flex;gap:8px;align-items:center;justify-content:space-between}.ag-ty{font-size:.72rem;font-weight:700;color:#fff;background:var(--agc);border-radius:99px;padding:2px 9px}
+.ag-row{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 10px;font:inherit;color:var(--ink);cursor:pointer;text-align:start}.ag-row i{width:9px;height:9px;border-radius:50%;flex:none}.ag-row b{flex:1}
+.ag-ch{display:flex;gap:6px;flex-wrap:wrap}.ag-ch button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 13px;font:inherit;font-size:.88rem;cursor:pointer}.ag-ch button[aria-pressed="true"]{background:var(--agc);border-color:var(--agc);color:#fff}
+.doc-tp{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.doc-c{display:grid;justify-items:center;gap:4px;text-align:center;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:16px;padding:12px 8px;font:inherit;cursor:pointer}.doc-c svg{width:26px;height:26px;color:var(--accent)}.doc-c b{font-size:.85rem}.doc-c small{font-size:.7rem;color:var(--muted)}.doc-c[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}.doc-c.add{border-style:dashed}
+.doc-pv{background:color-mix(in srgb,var(--accent) 6%,var(--bg));border-radius:18px;padding:14px}.doc-pg{background:#fff;color:#16222A;max-width:560px;margin:auto;padding:22px 24px;border-radius:6px;box-shadow:0 8px 24px -12px rgba(0,0,0,.35);font-size:.88rem;line-height:1.75}
+.doc-lh{display:flex;align-items:center;gap:10px;border-bottom:2px solid #0E5DB4;padding-bottom:8px}.doc-lh img{height:40px}.doc-lh b{display:block}.doc-lh span{font-size:.75rem;color:#667}.doc-pg h3{text-align:center;color:#0E5DB4;margin:14px 0}.doc-bd{min-height:160px}.doc-sg{display:flex;justify-content:space-around;gap:10px;margin-top:28px}.doc-sg span{border-top:1px solid #556;padding-top:4px;min-width:110px;text-align:center;font-size:.78rem}
+.ph-l{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ph-l button{border:1px dashed var(--accent);background:none;color:var(--accent);border-radius:8px;padding:3px 7px;font:inherit;font-size:.78rem;cursor:pointer}
 /* accent palettes (v89) */
 :root[data-acc="slate"]{--accent:#3D6C8A;--soft:#E1EAF0;--brand:#4F86A8}@media (prefers-color-scheme:dark){:root[data-acc="slate"]:not([data-theme="light"]){--accent:#8EC0DF;--soft:#1B2B36;--brand:#8EC0DF}}:root[data-acc="slate"][data-theme="dark"]{--accent:#8EC0DF;--soft:#1B2B36;--brand:#8EC0DF}
 :root[data-acc="teal"]{--accent:#0F7C7A;--soft:#DDF0EF;--brand:#14A3A0}@media (prefers-color-scheme:dark){:root[data-acc="teal"]:not([data-theme="light"]){--accent:#5FD0CC;--soft:#13302F;--brand:#5FD0CC}}:root[data-acc="teal"][data-theme="dark"]{--accent:#5FD0CC;--soft:#13302F;--brand:#5FD0CC}
@@ -946,6 +966,7 @@ html.ios .btn.primary{box-shadow:0 6px 16px -10px var(--accent)}
     <button type="button" id="t-morn" data-tab="morn" data-perm="morning" aria-selected="false" hidden><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="lbl">השכמה</span></button>
     <button type="button" id="t-out" data-tab="out" data-perm="out" aria-selected="false" hidden><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h11"/></svg><span class="lbl">יציאות</span></button>
     <button type="button" id="t-bus" data-tab="bus" data-perm="out" aria-selected="false" hidden><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 18v2M16 18v2"/><circle cx="8.5" cy="14.5" r="1"/><circle cx="15.5" cy="14.5" r="1"/></svg><span class="lbl">הסעות</span></button>
+    <button type="button" id="t-docs" data-tab="docs" data-perm="personal" aria-selected="false" hidden><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span class="lbl">הפקת מסמכים</span></button>
     <button type="button" id="t-stu" data-tab="stu" data-perm="stu" aria-selected="false" hidden><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg><span class="lbl">תלמידים</span></button>
     <button type="button" id="t-phb" data-tab="phb" data-perm="personal" aria-selected="false" hidden><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span class="lbl">אלפון</span></button>
     <button type="button" id="t-mgr" data-tab="mgr" data-perm="mgr" aria-selected="false" hidden><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="lbl">לוח מנהל</span><span class="badge" id="mgrBadge" hidden></span></button>
@@ -1246,6 +1267,7 @@ html.ios .btn.primary{box-shadow:0 6px 16px -10px var(--accent)}
     </div>
   </section>
   <section id="tab-dash" hidden style="display:grid;gap:12px"><div id="dashB" style="display:grid;gap:12px"></div></section>
+  <section id="tab-docs" hidden style="display:grid;gap:12px"><div id="docB" style="display:grid;gap:12px"></div></section>
   <section id="tab-bus" hidden style="display:grid;gap:12px"><div id="busB" style="display:grid;gap:12px"></div></section>
   <section id="tab-phb" hidden style="display:grid;gap:12px">
     <div class="panel phb-hd"><h2>אלפון תלמידים</h2><span class="muted" id="phbCnt" style="font-size:.85rem"></span>
@@ -1292,6 +1314,7 @@ html.ios .btn.primary{box-shadow:0 6px 16px -10px var(--accent)}
   <!-- לוח שנה -->
   <section id="tab-cal" hidden style="display:grid;gap:16px">
     <div id="calNow"></div>
+    <div class="panel ag" id="agP"></div>
     <div class="panel"><div class="row" style="justify-content:space-between"><h2>בקרוב</h2><span id="calTools"></span></div><div id="calNext"></div></div>
     <div class="panel" style="gap:12px">
       <div class="row" style="justify-content:space-between">
@@ -1326,6 +1349,8 @@ html.ios .btn.primary{box-shadow:0 6px 16px -10px var(--accent)}
       <div class="row" style="gap:8px"><button class="btn primary" type="submit" id="mtBtn">שלח דיווח</button><button class="btn" type="button" data-act="mtEdX" id="mtEdX" hidden>ביטול עריכה</button></div>
     </form>
     <div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">מפת הפנימייה</h2><span class="muted" id="mtStat" style="font-size:.88rem"></span></div><div class="fp-wrap" style="margin-top:10px"><div id="mtPlan" class="fp"></div></div><div class="bld"><div class="fl" id="mtMap" style="border-top:2px solid var(--line);border-radius:10px;margin-top:8px"></div></div><div class="muted" style="font-size:.8rem;margin-top:4px">לחיצה על חדר מסננת את התקלות שלו. אפשר לגלול את המפה הצידה.</div></div>
+    <div class="mt-scope" role="group" aria-label="אילו תקלות"><button type="button" data-act="mtMy" data-v="0" aria-pressed="true">כל התקלות</button><button type="button" data-act="mtMy" data-v="1" aria-pressed="false">התקלות שלי</button></div>
+    <div class="rgs" id="mtRings"></div>
     <div class="mtabs" role="group" aria-label="סינון תקלות"><button type="button" data-act="mtF" data-f="open" aria-pressed="true">פתוחות</button><button type="button" data-act="mtF" data-f="prog" aria-pressed="false">בטיפול</button><button type="button" data-act="mtF" data-f="done" aria-pressed="false">תוקנו</button></div>
     <div id="mtList"></div>
     <details class="panel" id="mtRepP"><summary><b>📄 דוח תחזוקה – הדפסה / PDF / Excel</b></summary>
@@ -2181,7 +2206,7 @@ function applyPerms(){
   $('topSum').hidden=!ok;
   const na=$('noAccess');na.hidden=ok;
   if(!ok){
-    ['home','dash','bus','count','morn','out','stu','mgr','sched','cal','rooms','maint','learn','clubs','shab','act','lights','roster','beds','meet','drill','bud','clean','phb','chat','pw','rep','staff'].forEach(t=>$('tab-'+t).hidden=true);
+    ['home','dash','bus','docs','count','morn','out','stu','mgr','sched','cal','rooms','maint','learn','clubs','shab','act','lights','roster','beds','meet','drill','bud','clean','phb','chat','pw','rep','staff'].forEach(t=>$('tab-'+t).hidden=true);
     const m={removed:['אין לך גישה','החשבון הזה לא רשום כאיש צוות. פנו למנהל הפנימייה.'],
       disabled:['הגישה שלך הושבתה','מנהל הפנימייה השבית את הגישה שלך. לפרטים, פנו אליו.'],
       none:['אין לך עדיין הרשאות','מנהל הפנימייה עוד לא הגדיר מה מותר לך לעשות. פנו אליו.'],
@@ -2220,7 +2245,7 @@ document.addEventListener('change',async e=>{
     else if(el.dataset.sact==='perm'){const s=S.staff.find(x=>x.id===id);const perms={...(s?.perms||{}),[el.dataset.k]:el.checked};await db.doc('staff/'+id).update({perms});toast('ההרשאות עודכנו')}
   }catch(err){fail(err)}
 });
-function renderAll(){netState();try{renderDash();renderBus()}catch(e){}renderBeds();renderEm();renderDrill();renderClean();renderPhb();renderChat();renderBud();renderRoster();renderAc();renderLights();renderIns();renderMt();renderLearn();renderShab();renderTop();renderBreakdown();renderCount();renderMorn();renderOut();renderStudents();renderSheet();renderMgr();renderStaff();renderRep();renderCalNotes();renderSched();renderHome()}
+function renderAll(){netState();try{renderDash();renderBus();renderDocs()}catch(e){}renderBeds();renderEm();renderDrill();renderClean();renderPhb();renderChat();renderBud();renderRoster();renderAc();renderLights();renderIns();renderMt();renderLearn();renderShab();renderTop();renderBreakdown();renderCount();renderMorn();renderOut();renderStudents();renderSheet();renderMgr();renderStaff();renderRep();renderCalNotes();renderSched();renderHome()}
 
 /* ---------- sheet ---------- */
 function setRoomSel(sel,v){if(v&&![...sel.options].some(o=>o.value===v)){const o=document.createElement('option');o.textContent=v;sel.appendChild(o)}sel.value=v}
@@ -2366,7 +2391,7 @@ document.addEventListener('click',async e=>{
   if(e.target===$('nnBg')){closeNN();return}
   if(!b)return;
   if(b.dataset.tab){S.tab=b.dataset.tab;document.body.dataset.page=S.tab;document.querySelectorAll('.drawer-list button').forEach(x=>{x.setAttribute('aria-selected',x===b);if(x===b)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});$('pageTitle').textContent=b.querySelector('.lbl').textContent;if(S.menuOpen)menu(false);
-    ['home','dash','bus','count','morn','out','stu','mgr','sched','cal','rooms','maint','learn','clubs','shab','act','lights','roster','beds','meet','drill','bud','clean','phb','chat','pw','rep','staff'].forEach(t=>$('tab-'+t).hidden=S.tab!==t);if(S.tab==='beds')renderBeds();if(S.tab==='out')renderGst(true);if(S.tab==='meet')renderMeet();if(S.tab==='drill')renderDrill();if(S.tab==='clean'){subCl2();renderClean()}if(S.tab==='phb')renderPhb();if(S.tab==='dash')renderDash();if(S.tab==='bus'){subBusAtt();renderBus()}if(S.tab==='chat'){subCh();renderChat()}if(S.tab==='bud')renderBud();if(S.tab==='pw')renderPW();if(S.tab==='roster')renderRoster();if(S.tab==='lights')renderLights();if(S.tab==='act'){subAc();renderAc()}if(S.tab==='home')renderHome();if(S.tab==='rooms')subIns();if(S.tab==='maint'){subMt();renderMt()}if(S.tab==='learn'){subLn();renderLearn()}if(S.tab==='clubs'){subCl();if(has('learn')||has('count'))subLn();renderClubs(true)}if(S.tab==='shab'){subShab();renderShab()}if(S.tab==='staff')loadAudit();if(S.tab==='sched')renderSched();if(S.tab==='cal')renderCal();if(S.tab==='rep')renderRep();if(S.tab==='morn')renderMorn();if(S.tab==='mgr'){$('liveAlert').hidden=true;renderMgr()}if(S.tab==='staff')renderStaff();
+    ['home','dash','bus','docs','count','morn','out','stu','mgr','sched','cal','rooms','maint','learn','clubs','shab','act','lights','roster','beds','meet','drill','bud','clean','phb','chat','pw','rep','staff'].forEach(t=>$('tab-'+t).hidden=S.tab!==t);if(S.tab==='beds')renderBeds();if(S.tab==='out')renderGst(true);if(S.tab==='meet')renderMeet();if(S.tab==='drill')renderDrill();if(S.tab==='clean'){subCl2();renderClean()}if(S.tab==='phb')renderPhb();if(S.tab==='dash')renderDash();if(S.tab==='bus'){subBusAtt();renderBus()}if(S.tab==='docs')renderDocs();if(S.tab==='chat'){subCh();renderChat()}if(S.tab==='bud')renderBud();if(S.tab==='pw')renderPW();if(S.tab==='roster')renderRoster();if(S.tab==='lights')renderLights();if(S.tab==='act'){subAc();renderAc()}if(S.tab==='home')renderHome();if(S.tab==='rooms')subIns();if(S.tab==='maint'){subMt();renderMt()}if(S.tab==='learn'){subLn();renderLearn()}if(S.tab==='clubs'){subCl();if(has('learn')||has('count'))subLn();renderClubs(true)}if(S.tab==='shab'){subShab();renderShab()}if(S.tab==='staff')loadAudit();if(S.tab==='sched')renderSched();if(S.tab==='cal')renderCal();if(S.tab==='rep')renderRep();if(S.tab==='morn')renderMorn();if(S.tab==='mgr'){$('liveAlert').hidden=true;renderMgr()}if(S.tab==='staff')renderStaff();
     try{localStorage.setItem('pn-tab',S.tab)}catch{}navMerge();renderBnav();dgrpSync();window.scrollTo(0,0);return}
   if(b.dataset.act==='grade'){S.grade=S.grade===b.dataset.g?'':b.dataset.g;try{localStorage.setItem('pn-grade',S.grade)}catch{}renderAll();return}
   if(!db&&!['close','open','nnClose','nnCat','absLen','onlyOpen','onlyOpenM','mtab','insSel','theme','bigText','go','menuOpen','bRead','bShowAll','mtF','mtImg','lnT','lnGrade','lnClr','shNew','shCancel'].includes(b.dataset.act))return;
@@ -2379,10 +2404,14 @@ document.addEventListener('click',async e=>{
     case'nn':openNN(id);break;
     case'copyWelcome':try{await navigator.clipboard.writeText(S.lastWelcome||'');toast('ההודעה הועתקה')}catch{toast('לא הצלחתי להעתיק')}break;
     case'mtF':S.mtF=b.dataset.f;renderMt();break;
+    case'mtMy':S.mtMy=b.dataset.v==='1';renderMt();break;
     case'mtPhX':S.mtPhoto=null;mtPhotoShow();break;
     case'mtEd':mtEdit(id);break;
     case'chOpen':S.chG=b.dataset.g;S.chSel=null;S.chRep=null;S.chX=null;renderChat(true);break;
     case'chBack':S.chG=null;renderChat();break;
+    case'chStar':chStar(id);S.chSel=null;renderChat();break;
+    case'chGoMsg':S.chG=b.dataset.g;S.chSel=null;renderChat(true);break;
+    case'chBgSet':try{localStorage.setItem('pn-chbg',b.dataset.v)}catch{}S.chX=null;renderChat();break;
     case'chSel':S.chSel=S.chSel===id?null:id;renderChat();break;
     case'chRep':{const m=(S.ch||[]).find(x=>x.id===id);if(m){S.chRep={id:m.id,byName:m.byName||'',text:chPrev(m)};S.chSel=null;renderChat();$('chTxt').focus()}break}
     case'chRepX':S.chRep=null;renderChat();break;
@@ -2415,6 +2444,14 @@ document.addEventListener('click',async e=>{
     case'busOpen':S.busOpen=S.busOpen===id?null:id;subBusAtt();renderBus();break;
     case'busM':{if(S.ro)break;const cur=busMark(b.dataset.l,id),v=cur===b.dataset.v?'':b.dataset.v;try{await OW(db.collection('shiftlog').add({k:'busAtt',date:S.busD||ymd(new Date()),line:b.dataset.l,sid:id,v,at:Date.now(),by:S.me,byName:S.myName||''}))}catch(e){fail(e)}break}
     case'busCopy':{const l=busLines().find(x=>x.id===id);if(l){try{await navigator.clipboard.writeText(busMsg(l));toast('הרשימה הועתקה')}catch{toast('לא הצלחתי להעתיק')}}break}
+    case'docT':S.docT=id;S.docF={};renderDocs();break;
+    case'docNew':S.docEd={fields:[],sigs:'מנהל הפנימייה'};renderDocs();break;
+    case'docEdit':{const x=(S.dtpl?.items||[]).find(y=>y.id===id);if(x){S.docEd=JSON.parse(JSON.stringify(x));renderDocs()}break}
+    case'docX':S.docEd=null;renderDocs();break;
+    case'docSave':await docSave();break;
+    case'docDel':if(armed(b,'בטוח? למחוק את התבנית')){await docSave(true)}break;
+    case'docPrint':docPrint();break;
+    case'docPh':{const ta=$('deB');if(ta){const p0=ta.selectionStart??ta.value.length;ta.value=ta.value.slice(0,p0)+'{{'+b.dataset.v+'}}'+ta.value.slice(ta.selectionEnd??p0);ta.focus()}break}
     case'phbQX':$('phbQ').value='';renderPhb();$('phbQ').focus();break;
     case'vcfPick':$('vcfIn').value='';$('vcfIn').click();break;
     case'vcfSave':vcfSave(b);break;
@@ -2648,6 +2685,17 @@ document.addEventListener('click',async e=>{
     case'mrCopy':{const t=S.mrTexts?.[b.dataset.g]||'';try{await navigator.clipboard.writeText(t);toast('הדוח הועתק')}catch{toast('לא הצלחתי להעתיק')}break}
     case'go':$('t-'+b.dataset.to)?.click();break;
     case'calDay':if(has('mgr')&&!S.ro)calOpen(b.dataset.d);break;
+    case'calSel':S.agD=b.dataset.d;S.agEd=null;renderCal();$('agP')?.scrollIntoView({behavior:'smooth',block:'start'});break;
+    case'agDay':S.agD=addD(S.agD||ymd(new Date()),+b.dataset.n);S.agEd=null;renderCal();break;
+    case'agToday':S.agD=ymd(new Date());S.agEd=null;renderCal();break;
+    case'agNew':S.agEd={type:'event',date:S.agD||ymd(new Date()),allDay:false,from:'',to:'',aud:'all',notify:true};renderAg();break;
+    case'agEdit':{const x=agItems().find(y=>y.id===id);if(x){S.agEd=JSON.parse(JSON.stringify(x));S.agEd.notify=false;renderAg()}break}
+    case'agX':S.agEd=null;renderAg();break;
+    case'agType':agGrab();S.agEd.type=b.dataset.v;renderAg();break;
+    case'agAud':agGrab();S.agEd.aud=b.dataset.v==='all'?'all':(Array.isArray(S.agEd.aud)?S.agEd.aud:[]);renderAg();break;
+    case'agSave':await agSave();break;
+    case'agDel':if(armed(b,'בטוח? למחוק')){await agSave(true)}break;
+    case'agIcs':agIcs();break;
     case'calAdd':calOpen(null);break;
     case'prefs':{menu(false);$('acctPanel').hidden=true;$('prefBg').hidden=false;renderPrefs();break}
     case'prefClose':$('prefBg').hidden=true;break;
@@ -2830,15 +2878,15 @@ function renderCal(){
   const status=offK.has(ti.k)?(ti.k==='c'?'חג':'חופשה – התלמידים בבית'):ti.k==='t'?'טיול':ti.k==='l'?'תחילת לימודים 12:00':ti.k==='s'?'שבת':'יום לימודים';
   $('calNow').innerHTML=`<div class="calnote" style="background:${dotC(ti.k==='w'?'x':ti.k)};padding:14px"><span style="display:grid;gap:2px"><span style="font-size:1.15rem">היום: ${esc(status)}${ti.l?' · '+esc(ti.l):''}</span><span class="muted" style="font-weight:400">${hb?hNum(hb.day)+' '+hb.m+' · ':''}${nf.format(new Date(today+'T12:00'))}</span></span></div>`;
   const nx=events().filter(e=>e.to>=today).slice(0,8);
-  const cEd=has('mgr')&&!S.ro;$('calTools').innerHTML=cEd?'<button class="btn small primary" type="button" data-act="calAdd">+ הוספת אירוע</button>':'';
+  const cEd=has('mgr')&&!S.ro;$('calTools').innerHTML=cEd?'<button class="btn small" type="button" data-act="calAdd">+ חופשה / יום מיוחד</button>':'';
   $('calNext').innerHTML=nx.length?nx.map(e=>`<div class="ev ${cEd?'calev':''}" ${cEd?`data-act="calDay" data-d="${e.from}" title="לחצו לעריכה"`:''}><i style="background:${dotC(e.k)}"></i><span class="when">${rangeTxt(e.from,e.to)}</span><b>${esc(e.name)}</b>${e.n?`<span class="muted" style="font-size:.85rem">${esc(e.n)}</span>`:''}</div>`).join('')+(cEd?'<span class="muted" style="font-size:.82rem">לחיצה על אירוע או על יום בלוח פותחת עריכה.</span>':''):'<span class="muted">אין אירועים נוספים בלוח השנה הזה.</span>';
   const [m,st,len]=HMONTHS[S.calM];$('calMonthName').textContent=m+' תשפ״'+(S.calM===0?'ו':'ז');
   const w0=new Date(st+'T12:00').getDay();
   let g=['א','ב','ג','ד','ה','ו','ש'].map(x=>`<div class="cal-h">${x}</div>`).join('')+'<div class="cal-d empty"></div>'.repeat(w0);
   for(let i=0;i<len;i++){const k=addD(st,i),e=dayInfo(k);
-    g+=`<div class="cal-d ${e.k!=='w'?'k-'+e.k:''} ${k===today?'today':''} ${cEd?'ed':''}" ${cEd?`data-act="calDay" data-d="${k}"`:''} title="${esc((e.l||KIND[e.k]||'')+(e.n?' · '+e.n:''))}"><span class="hd">${hNum(i+1)}</span><span class="gd">${fmtShort(k)}</span>${e.l?`<span class="lb">${esc(e.l)}</span>`:''}</div>`}
+    {const ai=agOn(k);g+=`<div class="cal-d ${e.k!=='w'?'k-'+e.k:''} ${k===today?'today':''} ${k===S.agD?'sel':''} ed" data-act="calSel" data-d="${k}" title="${esc((e.l||KIND[e.k]||'')+(e.n?' · '+e.n:''))}"><span class="hd">${hNum(i+1)}</span><span class="gd">${fmtShort(k)}</span>${e.l?`<span class="lb">${esc(e.l)}</span>`:''}${ai.length?`<span class="agdots">${ai.slice(0,4).map(x=>`<i style="background:${agT(x.type)[2]}"></i>`).join('')}</span>`:''}</div>`}}
   $('calGrid').innerHTML=g;
-  $('calLegend').innerHTML=Object.entries(KIND).map(([k,v])=>`<span><i style="background:${dotC(k)}"></i>${v}</span>`).join('');
+  renderAg();$('calLegend').innerHTML=Object.entries(KIND).map(([k,v])=>`<span><i style="background:${dotC(k)}"></i>${v}</span>`).join('');
 }
 
 function calOpen(d){const ev=d?events().find(e=>e.from<=d&&e.to>=d):null;
@@ -3307,6 +3355,106 @@ async function vcfSave(b){const V=(S.vcf||[]).filter(v=>v.on&&v.sid);if(!V.lengt
 async function phbLoad(){if(S.phbLd)return;if(S.phb&&Date.now()-S.phbAt<10*6e4)return;S.phbLd=1;try{const q=await db.collection('profiles').get();S.phb=new Map(q.docs.map(d=>[d.id,d.data()]));S.phbAt=Date.now()}catch(e){fail(e)}S.phbLd=0;renderPhb()}
 function phbRows(){const P=S.phb||new Map(),q=($('phbQ')?.value||'').trim().toLowerCase();return [...S.students.values()].filter(s=>!s.left&&inFilter(s)).sort((a,b)=>GRADES.indexOf(a.grade)-GRADES.indexOf(b.grade)||(a.name||'').localeCompare(b.name||'','he')).map(s=>({s,p:P.get(s.id)||{}}))
   .filter(({s,p})=>!q||[s.name,s.room,s.grade,p.fatherName,p.motherName,p.fatherPhone,p.motherPhone,p.phone].some(x=>String(x||'').toLowerCase().includes(q)))}
+/* ===== יומן אירועים: settings/agenda {items:[{id,title,type,date,end,allDay,from,to,place,desc,aud:'all'|[names],by,byName,at}]} ===== */
+const AG_T=[['event','אירוע','#2A7FA8'],['meet','ישיבה','#7B4BB7'],['trip','טיול','#2E8B57'],['work','סדנה','#C46A1B'],['vac','חופשה','#B23A55'],['exam','מבחן','#3E8E7E'],['other','אחר','#6B7780']];
+const agT=k=>AG_T.find(x=>x[0]===k)||AG_T[6];
+const canAg=()=>(S.owner||has('mgr'))&&!S.ro;
+const agItems=()=>(S.ag?.items||[]);
+const agSees=x=>x.aud==='all'||!Array.isArray(x.aud)||x.by===S.me||S.owner||has('mgr')||x.aud.includes(S.myName);
+const agOn=d=>agItems().filter(x=>agSees(x)&&x.date<=d&&(x.end||x.date)>=d).sort((a,b)=>(a.allDay?'':a.from||'').localeCompare(b.allDay?'':b.from||''));
+const agWhen=x=>(x.allDay?'כל היום':(x.from||'')+(x.to?'–'+x.to:''))+((x.end&&x.end!==x.date)?` · ${fmtShort(x.date)}–${fmtShort(x.end)}`:'');
+function agGcal(x){const d=s=>s.replace(/-/g,''),tm=s=>(s||'00:00').replace(':','')+'00';const end=x.end||x.date;
+  const dates=x.allDay?d(x.date)+'/'+d(addD(end,1)):d(x.date)+'T'+tm(x.from)+'/'+d(end)+'T'+tm(x.to||x.from);
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(x.title||'')+'&dates='+dates+'&ctz=Asia/Jerusalem&details='+encodeURIComponent((x.desc||'')+'\nפנימיית דעת תבונות')+'&location='+encodeURIComponent(x.place||'')}
+function agNames(){const s=new Set();(S.staff||[]).forEach(x=>{if(x.active!==false&&(x.name||x.username))s.add(x.name||x.username)});if(S.ownerDoc?.name)s.add(S.ownerDoc.name);try{chNames().forEach(n=>s.add(n))}catch(e){}if(S.myName)s.add(S.myName);return [...s].sort((a,b)=>a.localeCompare(b,'he'))}
+function renderAg(){const el=$('agP');if(!el||S.tab!=='cal')return;const d=S.agD||(S.agD=ymd(new Date())),hb=heb(d),di=dayInfo(d);
+  if(S.agEd){el.innerHTML=agForm();return}
+  const L=agOn(d),up=[];for(let i=1;i<=7;i++){const k=addD(d,i);agOn(k).filter(x=>x.date===k).forEach(x=>up.push([k,x]))}
+  const card=x=>{const T=agT(x.type);return `<div class="ag-i" style="--agc:${T[2]}"><div class="ag-t"><b>${esc(x.title)}</b><span class="ag-ty">${T[1]}</span></div><span class="muted" style="font-size:.85rem">🕒 ${esc(agWhen(x))}${x.place?' · 📍 '+esc(x.place):''}</span>${x.desc?`<span style="font-size:.88rem;white-space:pre-wrap">${esc(x.desc)}</span>`:''}<span class="muted" style="font-size:.75rem">${x.aud==='all'?'👥 לכל הצוות':'🎯 '+esc((x.aud||[]).join(', '))}${x.byName?' · נוסף ע״י '+esc(x.byName):''}</span><div class="row" style="gap:6px;flex-wrap:wrap"><a class="pill-b" target="_blank" rel="noopener" href="${agGcal(x)}">📅 הוספה ליומן גוגל</a>${canAg()?`<button class="pill-b" type="button" data-act="agEdit" data-id="${x.id}">עריכה</button>`:''}</div></div>`};
+  el.innerHTML=`<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><h2 style="margin:0">📅 יומן</h2><span class="row" style="gap:6px">${canAg()?'<button class="pill-b pri" type="button" data-act="agNew">+ אירוע</button>':''}<button class="pill-b" type="button" data-act="agIcs" title="קובץ שאפשר לפתוח ביומן גוגל / בטלפון">⬇ ייצוא ליומן</button></span></div>
+  <div class="ag-nav"><button class="rb" type="button" data-act="agDay" data-n="-1" aria-label="יום קודם">→</button><div><b>יום ${['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'][new Date(d+'T12:00').getDay()]}, ${fmtShort(d)}</b><span class="muted">${hb?hNum(hb.day)+' ב'+hb.m:''}${di.k!=='w'?' · '+esc(di.l||KIND[di.k]||''):''}</span></div><button class="rb" type="button" data-act="agDay" data-n="1" aria-label="יום הבא">←</button>${d!==ymd(new Date())?'<button class="pill-b" type="button" data-act="agToday">היום</button>':''}${has('mgr')&&!S.ro?`<button class="pill-b" type="button" data-act="calDay" data-d="${d}" title="סוג היום בלוח השנה: חופשה, חג, טיול...">✏️ סוג היום</button>`:''}</div>
+  ${L.length?L.map(card).join(''):`<p class="muted" style="margin:4px 0">אין אירועים ביום הזה.${canAg()?' לחצו "+ אירוע" כדי להוסיף.':''}</p>`}
+  ${up.length?`<details${L.length?'':' open'}><summary class="muted">בשבוע הקרוב (${up.length})</summary><div style="display:grid;gap:6px;margin-top:8px">${up.map(([k,x])=>`<button type="button" class="ag-row" data-act="calSel" data-d="${k}"><i style="background:${agT(x.type)[2]}"></i><span>${fmtShort(k)}</span><b>${esc(x.title)}</b><span class="muted">${esc(x.allDay?'':x.from||'')}</span></button>`).join('')}</div></details>`:''}
+  <span class="muted" style="font-size:.78rem">לחיצה על יום בלוח למטה מציגה את האירועים שלו.</span>`}
+function agForm(){const E=S.agEd,nm=agNames(),sel=new Set(Array.isArray(E.aud)?E.aud:[]);
+  return `<div style="display:grid;gap:10px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${E.id?'עריכת אירוע':'אירוע חדש'}</h2><button class="pill-b" type="button" data-act="agX">✕ ביטול</button></div>
+  <input id="agTi" maxlength="60" placeholder="כותרת, למשל: ערב הורים" value="${esc(E.title||'')}" style="font-size:1.15rem;font-weight:700">
+  <div class="chips ag-ch">${AG_T.map(([k,l,c])=>`<button type="button" data-act="agType" data-v="${k}" aria-pressed="${E.type===k}" style="--agc:${c}">${l}</button>`).join('')}</div>
+  <label class="row" style="gap:8px"><input type="checkbox" id="agAll"${E.allDay?' checked':''}> כל היום</label>
+  <div class="grid2"><label>תאריך<input type="date" id="agD" value="${esc(E.date||'')}"></label><label>עד תאריך (לא חובה)<input type="date" id="agE" value="${esc(E.end&&E.end!==E.date?E.end:'')}"></label></div>
+  <div class="grid2" id="agTm"${E.allDay?' hidden':''}><label>משעה<input type="time" id="agF" value="${esc(E.from||'')}"></label><label>עד שעה<input type="time" id="agTo" value="${esc(E.to||'')}"></label></div>
+  <div><b style="font-size:.9rem">למי האירוע?</b><div class="row" style="gap:6px;margin-top:4px"><button type="button" class="pill-b${E.aud==='all'?' pri':''}" data-act="agAud" data-v="all">👥 לכל הצוות</button><button type="button" class="pill-b${E.aud!=='all'?' pri':''}" data-act="agAud" data-v="some">🎯 באופן ממוקד</button></div>
+   ${E.aud!=='all'?`<div class="bus-pick" style="margin-top:6px">${nm.map(n=>`<label><input type="checkbox" class="agN" value="${esc(n)}"${sel.has(n)?' checked':''}> ${esc(n)}</label>`).join('')||'<span class="muted">אין שמות צוות זמינים</span>'}</div>`:''}</div>
+  <input id="agPl" maxlength="60" placeholder="📍 מיקום (לא חובה)" value="${esc(E.place||'')}">
+  <textarea id="agDs" rows="3" maxlength="600" placeholder="תיאור (לא חובה)">${esc(E.desc||'')}</textarea>
+  <label class="row" style="gap:8px"><input type="checkbox" id="agNt"${E.notify?' checked':''}> להודיע בצ'אט הצוות${E.aud!=='all'?' (עם תיוג של מי שנבחר)':''}</label>
+  <div class="row" style="gap:8px"><button class="btn primary" type="button" data-act="agSave">שמירה</button>${E.id?'<button class="btn" type="button" data-act="agDel" style="margin-inline-start:auto">מחיקה</button>':''}</div></div>`}
+function agGrab(){const E=S.agEd;if(!E||!$('agTi'))return;E.title=$('agTi').value.trim();E.allDay=$('agAll').checked;E.date=$('agD').value;E.end=$('agE').value||'';E.from=$('agF').value;E.to=$('agTo').value;E.place=$('agPl').value.trim();E.desc=$('agDs').value.trim();E.notify=$('agNt').checked;
+  if(E.aud!=='all')E.aud=[...document.querySelectorAll('.agN:checked')].map(x=>x.value)}
+async function agSave(del){const E=S.agEd;if(!E)return;if(!del){agGrab();if(!E.title){toast('כתבו כותרת');return}if(!E.date){toast('בחרו תאריך');return}if(E.end&&E.end<E.date){toast('תאריך הסיום לפני תאריך ההתחלה');return}if(E.aud!=='all'&&!E.aud.length){toast('בחרו למי האירוע');return}}
+  const L=agItems().filter(x=>x.id!==E.id),isNew=!E.id;let x=null;
+  if(!del){x={id:E.id||'a'+Date.now().toString(36),title:E.title,type:E.type||'event',date:E.date,end:E.end&&E.end!==E.date?E.end:'',allDay:!!E.allDay,from:E.allDay?'':E.from||'',to:E.allDay?'':E.to||'',place:E.place||'',desc:E.desc||'',aud:E.aud==='all'?'all':E.aud,by:E.by||S.me,byName:E.byName||S.myName||'',at:Date.now()};L.push(x)}
+  const cut=addD(ymd(new Date()),-200);
+  try{await OW(db.doc('settings/agenda').set({items:L.filter(y=>(y.end||y.date)>=cut).sort((a,b)=>a.date.localeCompare(b.date))},{merge:true}));
+    if(x&&E.notify){const o={g:'all',kind:'text',text:`📅 ${isNew?'אירוע חדש ביומן':'עדכון ביומן'}: ${x.title}\n🗓 ${fmtShort(x.date)} · ${agWhen(x)}${x.place?'\n📍 '+x.place:''}${x.aud!=='all'?'\n'+x.aud.map(n=>'@'+n).join(' '):''}`,at:Date.now(),by:S.me,byName:S.myName||''};if(x.aud!=='all')o.ment=x.aud;db.collection('chat').add(o).catch(()=>{})}
+    S.agEd=null;S.agD=x?x.date:S.agD;toast(del?'האירוע נמחק':'האירוע נשמר ביומן');renderCal()}catch(e){fail(e)}}
+function agIcs(){const it=agItems().filter(x=>agSees(x)&&(x.end||x.date)>=addD(ymd(new Date()),-7));if(!it.length){toast('אין אירועים לייצוא');return}
+  const d=s=>s.replace(/-/g,''),e=s=>String(s||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+  const ev=it.map(x=>['BEGIN:VEVENT','UID:'+x.id+'@pnimiya','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',x.allDay||!x.from?'DTSTART;VALUE=DATE:'+d(x.date):'DTSTART;TZID=Asia/Jerusalem:'+d(x.date)+'T'+x.from.replace(':','')+'00',x.allDay||!x.from?'DTEND;VALUE=DATE:'+d(addD(x.end||x.date,1)):'DTEND;TZID=Asia/Jerusalem:'+d(x.end||x.date)+'T'+(x.to||x.from).replace(':','')+'00','SUMMARY:'+e(x.title),x.place?'LOCATION:'+e(x.place):'',x.desc?'DESCRIPTION:'+e(x.desc):'','END:VEVENT'].filter(Boolean).join('\r\n'));
+  const blob=new Blob(['BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//pnimiya//he\r\nX-WR-CALNAME:יומן הפנימייה\r\n'+ev.join('\r\n')+'\r\nEND:VCALENDAR\r\n'],{type:'text/calendar'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='יומן-פנימייה.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+document.addEventListener('change',e=>{if(e.target.id==='agAll'&&S.agEd){agGrab();renderAg()}});
+
+/* ===== הפקת מסמכים: תבניות מובנות + settings/docs {items:[{id,name,title,body,sigs,fields}]} ===== */
+const DOC_BI=[
+ {id:'b-study',name:'אישור לימודים ושהייה בפנימייה',title:'אישור לימודים',fields:[],sigs:'מנהל הפנימייה,ראש הישיבה',
+  body:'הרינו לאשר בזאת כי התלמיד {{שם}}, ת״ז {{ת״ז}}, תלמיד כיתה {{כיתה}} בישיבה לצעירים דעת תבונות, לומד בישיבה ומתגורר בפנימיית הישיבה בשנת הלימודים תשפ״ז.\n\nהאישור ניתן לבקשת התלמיד והוריו, לכל מטרה שהיא.'},
+ {id:'b-parents',name:'מכתב להורים',title:'מכתב להורים',fields:[['נושא','text'],['תוכן המכתב','area']],sigs:'מנהל הפנימייה',
+  body:'לכבוד {{הורים}},\nשלום רב,\n\nהנדון: {{נושא}}\n\n{{תוכן המכתב}}\n\nבברכה ובהערכה,'},
+ {id:'b-meet',name:'הזמנה לשיחה עם ההורים',title:'הזמנה לשיחה',fields:[['תאריך הפגישה','date'],['שעה','time'],['מקום','text']],sigs:'מנהל הפנימייה',
+  body:'לכבוד {{הורים}},\nשלום רב,\n\nהננו מתכבדים להזמינכם לשיחה בנוגע לבנכם {{שם}}, תלמיד כיתה {{כיתה}}.\nהשיחה תתקיים ביום {{תאריך הפגישה}} בשעה {{שעה}}{{ב-מקום}}.\n\nנודה לאישור הגעתכם בהקדם.\n\nבברכה,'},
+ {id:'b-exit',name:'אישור יציאה מהפנימייה',title:'אישור יציאה',fields:[['מתאריך','date'],['עד תאריך','date'],['סיבת היציאה','text']],sigs:'מנהל הפנימייה,חתימת ההורה',
+  body:'הריני לאשר כי התלמיד {{שם}}, ת״ז {{ת״ז}}, כיתה {{כיתה}}, יוצא מהפנימייה מיום {{מתאריך}} ועד יום {{עד תאריך}}.\nסיבת היציאה: {{סיבת היציאה}}.\n\nבמהלך תקופה זו האחריות על התלמיד מוטלת על הוריו.'},
+ {id:'b-talk',name:'סיכום שיחה עם תלמיד',title:'סיכום שיחה',fields:[['מטרת השיחה','text'],['עיקרי הדברים','area'],['סיכומים והמשך טיפול','area']],sigs:'איש הצוות,התלמיד',
+  body:'שם התלמיד: {{שם}} · כיתה {{כיתה}} · חדר {{חדר}}\nתאריך: {{תאריך}}\n\nמטרת השיחה: {{מטרת השיחה}}\n\nעיקרי הדברים:\n{{עיקרי הדברים}}\n\nסיכומים והמשך טיפול:\n{{סיכומים והמשך טיפול}}'}];
+const docAll=()=>[...DOC_BI,...(S.dtpl?.items||[])];
+const DOC_PH=['שם','שם פרטי','כיתה','חדר','ת״ז','תאריך לידה','כתובת','אבא','אמא','הורים','טלפון הורה','קופת חולים','תאריך','תאריך עברי'];
+function docVals(s){const p=S.profiles?.get(s.id)||{},k=ymd(new Date()),h=heb(k),par=[p.fatherName,p.motherName].filter(Boolean);
+  return {'שם':s.name||'','שם פרטי':s.firstName||String(s.name||'').split(' ')[0],'כיתה':s.grade||'','חדר':s.room||'','ת״ז':p.idNum||'__________','תאריך לידה':p.birthDate?fmtDMY(p.birthDate):'','כתובת':p.address||'','אבא':p.fatherName||'','אמא':p.motherName||'',
+   'הורים':par.length?'ההורים '+par.join(' ו'):'הורי התלמיד '+(s.name||''),'טלפון הורה':p.fatherPhone||p.motherPhone||'','קופת חולים':p.hmo||'','תאריך':fmtDMY(k),'תאריך עברי':h?hNum(h.day)+' ב'+h.m+' תשפ״ז':''}}
+function docFill(tp,s,F){const v={...docVals(s)};(tp.fields||[]).forEach(([l,ty])=>{let x=(F||{})[l]||'';if(ty==='date'&&x)x=fmtDMY(x)+(()=>{const h=heb(x.length===10?x:'');return ''})();v[l]=x||'__________'});
+  const pl=(F||{})['מקום'];v['ב-מקום']=pl?' ב'+pl:'';
+  return esc(tp.body||'').replace(/\{\{([^}]+)\}\}/g,(m,k)=>k in v?esc(v[k]):m).replace(/\n/g,'<br>')}
+function docTargets(){const sel=S.docSel||'';if(!sel)return [];if(sel.startsWith('g:'))return allSorted().filter(s=>!s.left&&!s.guest&&s.grade===sel.slice(2));const s=S.students.get(sel);return s?[s]:[]}
+function renderDocs(){const el=$('docB');if(!el||S.tab!=='docs')return;
+  if(S.docEd){el.innerHTML=docEdForm();return}
+  const T=docAll(),tp=T.find(x=>x.id===S.docT)||T[0];S.docT=tp.id;S.docF=S.docF||{};const st=allSorted().filter(s=>!s.left&&!s.guest),tg=docTargets(),ed=(S.owner||has('mgr'))&&!S.ro;
+  el.innerHTML=`<div class="panel phb-hd"><h2>הפקת מסמכים</h2><span class="muted" style="font-size:.85rem">בוחרים תבנית ותלמיד, הפרטים מתמלאים מהכרטיס, ומדפיסים או שומרים כ-PDF</span>
+   <div class="doc-tp">${T.map(x=>`<button type="button" class="doc-c" data-act="docT" data-id="${x.id}" aria-pressed="${x.id===tp.id}">${IC.id}<b>${esc(x.name)}</b>${x.id.startsWith('b-')?'':'<small>תבנית שלכם</small>'}</button>`).join('')}${ed?'<button type="button" class="doc-c add" data-act="docNew"><b>+ תבנית חדשה</b><small>עם שדות שמתמלאים לבד</small></button>':''}</div></div>
+  <div class="panel" style="display:grid;gap:10px"><h2 style="margin:0">${esc(tp.name)}</h2>
+   <label>עבור<select id="docS"><option value="">— בחרו תלמיד —</option><optgroup label="כיתה שלמה (מסמך לכל תלמיד)">${GRADES.map(g=>`<option value="g:${g}"${S.docSel==='g:'+g?' selected':''}>כל כיתה ${g}</option>`).join('')}</optgroup><optgroup label="תלמיד">${st.map(s=>`<option value="${s.id}"${S.docSel===s.id?' selected':''}>${esc(s.name)}${s.grade?' · '+esc(s.grade):''}</option>`).join('')}</optgroup></select></label>
+   ${(tp.fields||[]).map(([l,ty],i)=>ty==='area'?`<label>${esc(l)}<textarea class="docF" data-k="${esc(l)}" rows="4">${esc(S.docF[l]||'')}</textarea></label>`:`<label>${esc(l)}<input class="docF" data-k="${esc(l)}" type="${ty==='date'?'date':ty==='time'?'time':'text'}" value="${esc(S.docF[l]||'')}"></label>`).join('')}
+   <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-act="docPrint"${tg.length?'':' disabled'}>🖨 הדפסה / PDF${tg.length>1?` (${tg.length} מסמכים)`:''}</button>${!tp.id.startsWith('b-')&&ed?`<button class="btn" type="button" data-act="docEdit" data-id="${tp.id}">✏️ עריכת התבנית</button>`:''}</div></div>
+  ${tg.length?`<div class="doc-pv"><div class="doc-pg"><div class="doc-lh">${(()=>{const lg=document.querySelector('.lg-logo')?.src;return lg?`<img src="${lg}" alt="">`:''})()}<div><b>ישיבה לצעירים דעת תבונות</b><span>הפנימייה</span></div></div><h3>${esc(tp.title||tp.name)}</h3><div class="doc-bd">${docFill(tp,tg[0],S.docF)}</div><div class="doc-sg">${String(tp.sigs||'').split(',').filter(Boolean).map(x=>`<span>${esc(x.trim())}</span>`).join('')}</div></div>${tg.length>1?`<p class="muted" style="text-align:center;font-size:.82rem">תצוגה של המסמך הראשון מתוך ${tg.length}</p>`:''}</div>`:'<div class="panel muted">בחרו תלמיד או כיתה כדי לראות תצוגה מקדימה.</div>'}`}
+function docEdForm(){const E=S.docEd;return `<div class="panel" style="display:grid;gap:10px"><h2 style="margin:0">${E.id?'עריכת תבנית':'תבנית מסמך חדשה'}</h2>
+  <label>שם התבנית<input id="deN" maxlength="50" value="${esc(E.name||'')}" placeholder="למשל: אישור השתתפות בטיול"></label>
+  <label>כותרת המסמך<input id="deT" maxlength="60" value="${esc(E.title||'')}"></label>
+  <label>שדות שימולאו בכל הפקה <span class="muted" style="font-size:.8rem">(שדה בכל שורה. אפשר להוסיף סוג: "תאריך הטיול | תאריך", "שעה | שעה", "פירוט | ארוך")</span><textarea id="deF" rows="3">${esc((E.fields||[]).map(([l,ty])=>l+(ty&&ty!=='text'?' | '+({date:'תאריך',time:'שעה',area:'ארוך'}[ty]):'')).join('\n'))}</textarea></label>
+  <label>נוסח המסמך<textarea id="deB" rows="9">${esc(E.body||'')}</textarea></label>
+  <div class="ph-l"><span class="muted" style="font-size:.8rem">לחצו להוספת שדה אוטומטי לנוסח:</span>${DOC_PH.map(x=>`<button type="button" data-act="docPh" data-v="${esc(x)}">{{${esc(x)}}}</button>`).join('')}</div>
+  <label>חתימות בתחתית <span class="muted" style="font-size:.8rem">(מופרדות בפסיק)</span><input id="deS" value="${esc(E.sigs||'מנהל הפנימייה')}"></label>
+  <div class="row" style="gap:8px"><button class="btn primary" type="button" data-act="docSave">שמירה</button><button class="btn" type="button" data-act="docX">ביטול</button>${E.id?'<button class="btn" type="button" data-act="docDel" style="margin-inline-start:auto">מחיקת התבנית</button>':''}</div></div>`}
+async function docSave(del){const E=S.docEd;if(!E)return;const L=(S.dtpl?.items||[]).filter(x=>x.id!==E.id);
+  if(!del){const n=$('deN').value.trim(),b=$('deB').value.trim();if(!n||!b){toast('צריך שם ונוסח');return}
+    const fields=$('deF').value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const [l,ty]=x.split('|').map(y=>y.trim());return [l,{'תאריך':'date','שעה':'time','ארוך':'area'}[ty]||'text']});
+    L.push({id:E.id||'t'+Date.now().toString(36),name:n,title:$('deT').value.trim()||n,body:b,sigs:$('deS').value.trim(),fields,at:Date.now(),by:S.me})}
+  try{await OW(db.doc('settings/docs').set({items:L},{merge:true}));S.docEd=null;toast(del?'התבנית נמחקה':'התבנית נשמרה');renderDocs()}catch(e){fail(e)}}
+function docPrint(){const T=docAll(),tp=T.find(x=>x.id===S.docT),tg=docTargets();if(!tp||!tg.length)return;
+  const sg=String(tp.sigs||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const pages=tg.map((s,i)=>`<div class="dp"${i<tg.length-1?' style="page-break-after:always"':''}>${prHead()}<h1 style="text-align:center;margin:18px 0">${esc(tp.title||tp.name)}</h1><div style="font-size:15px;line-height:1.9;min-height:420px">${docFill(tp,s,S.docF)}</div>${prFoot(sg.length?sg:['מנהל הפנימייה'])}</div>`).join('');
+  const html=`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(tp.name)}</title><style>body{font-family:Arial,sans-serif;color:#16222A;padding:24px;max-width:820px;margin:auto}h1{color:#0E5DB4;font-size:24px}${PR_CSS}</style></head><body>${pages}<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
+  let f=$('prFrame');if(!f){f=document.createElement('iframe');f.id='prFrame';f.style.cssText='position:fixed;width:0;height:0;border:0;left:-9999px';document.body.appendChild(f)}f.srcdoc=html}
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='docS'){S.docSel=t.value;renderDocs()}else if(t.classList?.contains('docF')){S.docF=S.docF||{};S.docF[t.dataset.k]=t.value;renderDocs()}});
 /* ===== לוח בקרה ===== */
 function ringSvg(frac,cls,size){return `<span class="rg-c ${cls||''}" style="${size?`width:${size}px;height:${size}px`:''}"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/>${frac>0?`<circle class="rg-p" cx="32" cy="32" r="27" stroke-dasharray="${(Math.max(0,Math.min(1,frac))*169.6).toFixed(1)} 170"/>`:''}</svg>`}
 function renderDash(){if(S.tab!=='dash'||!$('dashB'))return;const all=roundAll(),c=counts(all),exp=c.t-c.h,pct=exp?Math.round(c.p/exp*100):null;
@@ -3387,6 +3535,10 @@ const chLast=g=>{try{return +localStorage.getItem('pn-chr-'+g)||0}catch{return 0
 const chSeen=g=>{try{localStorage.setItem('pn-chr-'+g,String(Date.now()))}catch{}};
 const chUnread=g=>(S.ch||[]).filter(m=>m.g===g&&m.by!==S.me&&chVis(m)&&(m.sendAt||m.at)>chLast(g)).length;
 function chUnreadAll(){return chGroups().filter(chIsMem).reduce((a,g)=>a+chUnread(g.id),0)}
+const chStars=()=>{try{return JSON.parse(localStorage.getItem('pn-chst-'+S.me)||'[]')}catch{return []}};
+function chStar(id){const s=new Set(chStars());s.has(id)?s.delete(id):s.add(id);try{localStorage.setItem('pn-chst-'+S.me,JSON.stringify([...s].slice(-300)))}catch{}toast(s.has(id)?'⭐ ההודעה סומנה':'הכוכב הוסר')}
+const CH_BG=[['def','רגיל'],['dots','נקודות'],['grid','משבצות'],['waves','גלים'],['sky','תכלת'],['sand','חול'],['mint','מנטה']];
+const chBg=()=>{try{return localStorage.getItem('pn-chbg')||'def'}catch{return 'def'}};
 const chPrev=m=>m.kind==='voice'?'🎤 הודעה קולית':m.kind==='poll'?'📊 '+(m.poll?.q||'סקר'):m.kind==='mt'?'🔧 '+(m.text||''):String(m.text||'');
 const chCol=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))>>>0;return ['#B23A55','#2E8B57','#C46A1B','#2A7FA8','#2D5FB0','#7B4BB7','#C2477F','#3E8E7E'][h%8]};
 const chNames=()=>[...new Set([...(S.staff||[]).map(x=>x.name||x.username),...(S.ch||[]).map(m=>m.byName),S.ownerDoc?.name].filter(n=>n&&n!==S.myName))];
@@ -3409,12 +3561,17 @@ function renderChat(scroll){if(S.tab!=='chat'||!$('chList'))return;const G=chGro
      <div class="row" style="gap:6px"><button class="btn primary small" type="button" data-act="chGSave">שמירה</button><button class="btn small" type="button" data-act="chGX">ביטול</button>${E.id&&!CH_DEF.some(d=>d.id===E.id)?`<button class="btn small" type="button" data-act="chGDel" data-g="${E.id}">מחיקה</button>`:''}</div></div>`;return}
   if(!S.chG){V.hidden=true;L.hidden=false;const last=g=>(S.ch||[]).filter(m=>m.g===g&&chVis(m)).slice(-1)[0];
     L.innerHTML=`<div class="row" style="justify-content:space-between;padding:6px 14px 8px"><h2 style="margin:0">💬 צ'אט צוות</h2>${S.owner||has('mgr')?'<button class="btn small" type="button" data-act="chGNew">+ קבוצה</button>':''}</div>`+
-      (S.ch?G.map(g=>{const m=last(g.id),u=chUnread(g.id);return `<button type="button" class="ch-g" data-act="chOpen" data-g="${g.id}"><span class="ch-gi">${esc(g.ic||'💬')}</span><span class="ch-gt"><b>${esc(g.name)}</b><span>${m?esc((m.by===S.me?'את/ה: ':(m.byName||'')+': ')+chPrev(m)):'אין הודעות עדיין'}</span></span><span class="ch-gm">${m?chTime(m.sendAt||m.at):''}${u?`<span class="ch-ub">${u}</span>`:''}</span></button>`}).join(''):'<p class="muted" style="padding:14px">טוען…</p>')+
+      (chStars().length?`<button type="button" class="ch-g" data-act="chOpen" data-g="_star"><span class="ch-gi">⭐</span><span class="ch-gt"><b>הודעות מסומנות</b><span>${chStars().length} הודעות שסימנת בכוכב</span></span></button>`:'')+(S.ch?G.map(g=>{const m=last(g.id),u=chUnread(g.id);return `<button type="button" class="ch-g" data-act="chOpen" data-g="${g.id}"><span class="ch-gi">${esc(g.ic||'💬')}</span><span class="ch-gt"><b>${esc(g.name)}</b><span>${m?esc((m.by===S.me?'את/ה: ':(m.byName||'')+': ')+chPrev(m)):'אין הודעות עדיין'}</span></span><span class="ch-gm">${m?chTime(m.sendAt||m.at):''}${u?`<span class="ch-ub">${u}</span>`:''}</span></button>`}).join(''):'<p class="muted" style="padding:14px">טוען…</p>')+
       `<p class="muted" style="font-size:.78rem;padding:8px 14px 4px">הצ'אט פתוח רק לאנשי הצוות המחוברים לאפליקציה. הודעות נשמרות 45 יום.</p>`;return}
+  if(S.chG==='_star'){L.hidden=true;V.hidden=false;const SS=new Set(chStars()),GG=chGroups(),M=(S.ch||[]).filter(m=>SS.has(m.id)&&chIsMem(GG.find(x=>x.id===m.g))).sort((a,b)=>(b.sendAt||b.at)-(a.sendAt||a.at));
+    $('chHead').innerHTML=`<button class="ch-ib" type="button" data-act="chBack" title="חזרה">→</button><span class="ch-gi" style="width:38px;height:38px;font-size:1.1rem">⭐</span><span style="flex:1"><b>הודעות מסומנות</b><small>נשמרות במכשיר הזה בלבד</small></span>`;
+    const box=$('chMsgs');box.dataset.bg=chBg();box.innerHTML=M.length?M.map(m=>`<div class="ch-b${m.by===S.me?' me':''}"><div class="who" style="color:${chCol(m.byName)}">${esc(m.byName||'')} · <span class="muted">${esc(GG.find(x=>x.id===m.g)?.name||'')}</span></div><div class="tx">${m.kind==='text'?chTxtHtml(m.text):esc(chPrev(m))}</div><div class="tm">${esc(when(m.sendAt||m.at))} ⭐</div><div class="ch-act"><button type="button" data-act="chGoMsg" data-g="${m.g}">פתיחה בקבוצה</button><button type="button" data-act="chStar" data-id="${m.id}">הסרת כוכב</button></div></div>`).join(''):'<div class="ch-day">אין הודעות מסומנות. אפשר לסמן הודעה דרך ⌄ ← ⭐</div>';
+    $('chComp').hidden=true;return}
+  $('chComp').hidden=false;
   const g=G.find(x=>x.id===S.chG);if(!g){S.chG=null;return renderChat()}
   L.hidden=true;V.hidden=false;chSeen(g.id);chDot();
-  $('chHead').innerHTML=`<button class="ch-ib" type="button" data-act="chBack" title="חזרה">→</button><span class="ch-gi" style="width:38px;height:38px;font-size:1.1rem">${esc(g.ic||'💬')}</span><span style="flex:1"><b>${esc(g.name)}</b><small>${(g.members||[]).includes('all')?'כל הצוות':(g.members||[]).includes('mgmt')?'מנהלים':Object.values(g.mn||{}).join(', ')}</small></span>${(S.owner||has('mgr'))&&!CH_DEF.some(d=>d.id===g.id)?`<button class="btn small" type="button" data-act="chGEd" data-g="${g.id}">עריכה</button>`:''}`;
-  const M=(S.ch||[]).filter(m=>m.g===g.id&&chVis(m)).sort((a,b)=>(a.sendAt||a.at)-(b.sendAt||b.at)),box=$('chMsgs'),atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<60;let lastDay='',h='';
+  $('chHead').innerHTML=`<button class="ch-ib" type="button" data-act="chBack" title="חזרה">→</button><span class="ch-gi" style="width:38px;height:38px;font-size:1.1rem">${esc(g.ic||'💬')}</span><span style="flex:1"><b>${esc(g.name)}</b><small>${(g.members||[]).includes('all')?'כל הצוות':(g.members||[]).includes('mgmt')?'מנהלים':Object.values(g.mn||{}).join(', ')}</small></span><button class="ch-ib" type="button" data-act="chX" data-x="bg" title="רקע לצ'אט" style="width:34px;height:34px;font-size:.95rem">🎨</button>${(S.owner||has('mgr'))&&!CH_DEF.some(d=>d.id===g.id)?`<button class="btn small" type="button" data-act="chGEd" data-g="${g.id}">עריכה</button>`:''}`;
+  const M=(S.ch||[]).filter(m=>m.g===g.id&&chVis(m)).sort((a,b)=>(a.sendAt||a.at)-(b.sendAt||b.at)),box=$('chMsgs'),atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<60;let lastDay='',h='';box.dataset.bg=chBg();const STR=new Set(chStars());
   const V2=S.chv||[];
   for(const m of M){const t=m.sendAt||m.at,dl=chDayLbl(t);if(dl!==lastDay){h+=`<div class="ch-day">${dl}</div>`;lastDay=dl}const me=m.by===S.me,men=!me&&(m.ment||[]).includes(S.myName);
     let body='';
@@ -3424,13 +3581,14 @@ function renderChat(scroll){if(S.tab!=='chat'||!$('chList'))return;const G=chGro
       body+=`<div class="ch-poll"><b>📊 ${esc(P.q||'')}</b><div class="tm" style="text-align:start">${P.multi?'אפשר לבחור כמה תשובות':'בחירה אחת'}${P.anon?' · הצבעה אנונימית':''}</div>${(P.o||[]).map((o,i)=>{const n=vs.filter(v=>(v.o||[]).includes(i)),pc=tot?Math.round(n.length/tot*100):0;return `<div class="op${mine.includes(i)?' on':''}" data-act="chVote" data-p="${m.id}" data-o="${i}"><span class="l"><b>${esc(o)}</b><span>${n.length}</span></span><span class="bar"><i style="width:${pc}%"></i></span>${!P.anon&&n.length?`<span class="tm" style="text-align:start">${esc(n.map(v=>v.byName).join(', '))}</span>`:''}</div>`}).join('')}<div class="tm" style="text-align:start">${tot} הצביעו</div></div>`}
     else if(m.kind==='mt'){const f=(S.mt||[]).find(x=>x.id===m.mt),st=f?(f.status||'open'):null;body+=`<div class="ch-mt"><b>🔧 תקלה חדשה</b><span class="tx">${esc(m.text||'')}</span>${f?`<span><span class="chip ${st==='done'?'ok':st==='prog'?'warn':'bad'}">${st==='done'?'✓ טופל'+(f.doneBy?' ע״י '+esc(f.doneBy):''):st==='prog'?'בטיפול':'פתוחה'}</span></span>${st!=='done'&&canMt()&&!S.ro?`<div class="ch-act"><button type="button" data-act="mtSet" data-id="${f.id}" data-s="done">✓ טופל</button>${st==='open'?`<button type="button" data-act="mtSet" data-id="${f.id}" data-s="prog">בטיפול</button>`:''}</div>`:''}`:''}</div>`}
     else body+=`<div class="tx">${chTxtHtml(m.text)}</div>`;
-    h+=`<div class="ch-b${me?' me':''}${men?' mention':''}"><button type="button" class="ch-mn" data-act="chSel" data-id="${m.id}" aria-label="פעולות">⌄</button>${!me?`<div class="who" style="color:${chCol(m.byName)}">${esc(m.byName||'')}</div>`:''}${body}<div class="tm">${m.sendAt&&m.sendAt>Date.now()?'⏰ יישלח ב-'+esc(when(m.sendAt))+' · ':''}${chTime(t)}${me?' ✓':''}</div>
-      ${S.chSel===m.id?`<div class="ch-act"><button type="button" data-act="chRep" data-id="${m.id}">↩ השב</button>${m.text?`<button type="button" data-act="chCopy" data-id="${m.id}">📋 העתק</button>`:''}${me||S.owner?`<button type="button" data-act="chDel" data-id="${m.id}">🗑 מחק</button>`:''}</div>`:''}</div>`}
+    h+=`<div class="ch-b${me?' me':''}${men?' mention':''}"><button type="button" class="ch-mn" data-act="chSel" data-id="${m.id}" aria-label="פעולות">⌄</button>${!me?`<div class="who" style="color:${chCol(m.byName)}">${esc(m.byName||'')}</div>`:''}${body}<div class="tm">${m.sendAt&&m.sendAt>Date.now()?'⏰ יישלח ב-'+esc(when(m.sendAt))+' · ':''}${STR.has(m.id)?'⭐ ':''}${chTime(t)}${me?' ✓':''}</div>
+      ${S.chSel===m.id?`<div class="ch-act"><button type="button" data-act="chRep" data-id="${m.id}">↩ השב</button><button type="button" data-act="chStar" data-id="${m.id}">${STR.has(m.id)?'הסרת כוכב':'⭐ סימון'}</button>${m.text?`<button type="button" data-act="chCopy" data-id="${m.id}">📋 העתק</button>`:''}${me||S.owner?`<button type="button" data-act="chDel" data-id="${m.id}">🗑 מחק</button>`:''}</div>`:''}</div>`}
   box.innerHTML=h||'<div class="ch-day">אין הודעות עדיין – כתבו ראשונים</div>';if(scroll||atBottom)box.scrollTop=box.scrollHeight;
   if(g.id==='maint'&&M.some(m=>m.kind==='mt'))subMt();
   let x='';if(S.chRep)x+=`<div class="ch-q" style="display:flex;justify-content:space-between;gap:6px"><span><b>${esc(S.chRep.byName)}</b> · ${esc(S.chRep.text.slice(0,70))}</span><button class="ch-ib" style="width:26px;height:26px;font-size:.8rem" type="button" data-act="chRepX">✕</button></div>`;
   if(S.chRec)x+=`<div class="ch-x" style="grid-auto-flow:column;align-items:center;justify-content:space-between"><b style="color:var(--bad)">● מקליט… <span id="chRecT">0</span> שנ׳</b><button class="btn small" type="button" data-act="chMicX">ביטול</button></div>`;
   else if(S.chX==='menu')x+=`<div class="ch-x"><div class="chips"><button type="button" data-act="chX" data-x="men">@ תיוג</button><button type="button" data-act="chX" data-x="poll">📊 סקר</button><button type="button" data-act="chX" data-x="sched">⏰ תזמון</button></div></div>`;
+  else if(S.chX==='bg')x+=`<div class="ch-x"><b style="font-size:.85rem">🎨 רקע לצ'אט</b><div class="chips">${CH_BG.map(([k,l])=>`<button type="button" data-act="chBgSet" data-v="${k}" aria-pressed="${chBg()===k}"><i class="chbg-sw" data-bg="${k}"></i>${l}</button>`).join('')}</div></div>`;
   else if(S.chX==='men')x+=`<div class="ch-x"><b style="font-size:.85rem">את מי לתייג?</b><div class="chips">${chNames().map(n=>`<button type="button" data-act="chMen" data-n="${esc(n)}">@${esc(n)}</button>`).join('')||'<span class="muted">עוד אין שמות מוכרים</span>'}</div></div>`;
   else if(S.chX==='poll')x+=`<div class="ch-x"><b style="font-size:.85rem">📊 סקר חדש</b><input id="chPq" maxlength="120" placeholder="השאלה"><div id="chPo" style="display:grid;gap:6px"><input maxlength="60" placeholder="אפשרות 1"><input maxlength="60" placeholder="אפשרות 2"></div><button class="btn small" type="button" data-act="chPollAdd">+ אפשרות</button><label class="row" style="gap:6px"><input type="checkbox" id="chPm"> אפשר לבחור כמה תשובות</label><label class="row" style="gap:6px"><input type="checkbox" id="chPa"> הסתרת שמות המצביעים</label><button class="btn primary small" type="button" data-act="chPollGo">שליחת הסקר</button></div>`;
   else if(S.chX==='sched')x+=`<div class="ch-x"><b style="font-size:.85rem">⏰ מתי לשלוח את ההודעה?</b><input type="datetime-local" id="chSch"><span class="muted" style="font-size:.8rem">כתבו את ההודעה ולחצו ➤. היא תופיע לכולם בשעה שבחרתם.</span></div>`;
@@ -3494,12 +3652,17 @@ async function mtReport(kind){const L=mtRepList();if(!L.length){toast('אין ת
    <table><thead><tr><th>#</th><th>דווח</th><th>מיקום</th><th>סוג</th><th>תיאור</th><th>דחיפות</th><th>סטטוס</th><th>טיפול</th>${ph?'<th>תמונה</th>':''}</tr></thead><tbody>${L.map((m,i)=>`<tr><td>${i+1}</td><td>${esc(dt(m.at))}<br><span class="mut">${esc(m.byName||'')}</span></td><td>${esc(mtPlace(m))}</td><td>${esc(m.cat||'')}</td><td>${esc(m.desc||'')}</td><td>${URG[m.urg||1]}</td><td><b>${MT_ST[mtS(m)][0]}</b>${mtRej(m)?'<br>(המדווח: לא תוקן)':mtOk(m)?'<br>✔ אושר':''}</td><td>${mtOwn(m.cat)?'אחראי: '+esc(mtOwn(m.cat).n)+'<br>':''}${m.doneAt?'תוקן '+esc(dt(m.doneAt))+(m.doneBy?' – '+esc(m.doneBy):'')+'<br>תוך '+esc(per(m)):m.progAt?'בטיפול מ-'+esc(dt(m.progAt)):''}</td>${ph?`<td>${m.photo?`<img src="${esc(m.photo)}" alt="" style="width:90px;height:90px;object-fit:cover;border-radius:6px">`:''}</td>`:''}</tr>`).join('')}</tbody></table>`;
   printHtml('דוח תחזוקה',body,['מנהל הפנימייה','אחראי תחזוקה'])}
 function mtPlace(m){return m.room==='common'?'שטח משותף':m.room==='other'?(m.place||'אחר'):(SVC.has(m.room)?SVC.get(m.room)+' ('+m.room+')':'חדר '+m.room)+(m.place?' · '+m.place:'')}
-function renderMt(){if(S.tab!=='maint')return;subFix();renderFixLink();if(!$('mtRoom').options.length)fillMtRooms();
-  const cnt=k=>S.mt.filter(m=>mtS(m)===k).length;
+const mtMyOk=m=>!S.mtMy||mtMine(m)||(mtOwn(m.cat)?.u===S.me)||(m.progBy&&m.progBy===S.myName)||(m.doneBy&&m.doneBy===S.myName);
+function renderMtRings(){const el=$('mtRings');if(!el)return;const A=S.mt.filter(mtMyOk),o=A.filter(m=>mtS(m)==='open').length,pr=A.filter(m=>mtS(m)==='prog').length,since=Date.now()-30*864e5,dn=A.filter(m=>mtS(m)==='done'&&(m.doneAt||0)>=since),av=dn.length?dn.reduce((s,m)=>s+(m.doneAt-m.at),0)/dn.length:0,tot=o+pr+dn.length;
+  const rg=(v,l,f,c)=>`<div class="rg ${c}">${ringSvg(f,'',64)}<b style="position:absolute">${v}</b></span><span>${l}</span></div>`;
+  document.querySelectorAll('[data-act="mtMy"]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===(S.mtMy?1:0))));
+  el.innerHTML=rg(o,'פתוחות',tot?o/tot:0,o?'bad':'')+rg(pr,'בטיפול',tot?pr/tot:0,pr?'warn':'')+rg(dn.length,'תוקנו (30 יום)',tot?dn.length/tot:0,'ok')+`<div class="rg"><span class="rg-c" style="width:64px;height:64px"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/></svg><b style="position:absolute;font-size:.8rem;line-height:1.1;text-align:center">${dn.length?esc(dur(av)).replace(' ','<br>'):'—'}</b></span><span>זמן טיפול ממוצע</span></div>`}
+function renderMt(){if(S.tab!=='maint')return;subFix();renderFixLink();if(!$('mtRoom').options.length)fillMtRooms();renderMtRings();
+  const cnt=k=>S.mt.filter(m=>mtS(m)===k&&mtMyOk(m)).length;
   document.querySelectorAll('[data-act="mtF"]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.f===S.mtF);b.textContent=MT_ST[b.dataset.f][0].replace('פתוחה','פתוחות').replace('תוקנה','תוקנו')+' '+cnt(b.dataset.f)});
   renderMtMap();mtSeen();renderMtOwn();{const sel=$('mtRepR');if(sel&&sel.options.length<2)sel.innerHTML='<option value="">כל הפנימייה</option>'+mtRooms().map(([r,l])=>`<option value="${esc(r)}">${esc(l)}</option>`).join('')}
   {const W=mtWait();$('mtWaitP').innerHTML=W.length?`<div class="notice">✅ ${W.length===1?'תקלה שדיווחת סומנה כתוקנה':W.length+' תקלות שדיווחת סומנו כתוקנות'} – בדקו ואשרו בלשונית "תוקנו".</div>`:''}
-  const L=S.mt.filter(m=>mtS(m)===S.mtF&&(!S.mtRm||m.room===S.mtRm)).sort((a,b)=>(b.urg||1)-(a.urg||1)||b.at-a.at);
+  const L=S.mt.filter(m=>mtS(m)===S.mtF&&mtMyOk(m)&&(!S.mtRm||m.room===S.mtRm)).sort((a,b)=>(b.urg||1)-(a.urg||1)||b.at-a.at);
   $('mtList').innerHTML=L.length?`<div class="list">`+L.map(m=>{const st=mtS(m);
     return `<div class="item" style="align-items:flex-start;flex-wrap:wrap">${m.photo?`<img src="${esc(m.photo)}" alt="" data-act="mtImg" data-id="${m.id}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:zoom-in">`:''}
       <div style="flex:1;min-width:0;display:grid;gap:3px"><b>${esc(mtPlace(m))} · <span class="muted" style="font-weight:600">${esc(m.cat||'')}</span>${m.urg>1?` <span class="chip urg${m.urg}">${m.urg===3?'⚠ ':''}${URG[m.urg]}</span>`:''}</b>
@@ -4223,7 +4386,7 @@ document.addEventListener('change',e=>{const id=e.target.dataset?.hmc;if(!id)ret
 {const m=$('hmMore');try{if(localStorage.getItem('pn-more')==='1')m.open=true}catch{}m.addEventListener('toggle',()=>{try{localStorage.setItem('pn-more',m.open?'1':'0')}catch{}})}
 applyHm();
 /* ---------- grouped side menu ---------- */
-const DGRP=[['main','',['home','dash','chat','count','lights','morn','out','stu']],['kids','תלמידים והורים',['phb','pw','beds','rooms','clean','learn','clubs','act','shab']],['plan','תכנון',['cal','sched','roster','bus','maint','drill']],['admin','ניהול',['mgr','meet','rep','bud','staff']]];
+const DGRP=[['main','',['home','dash','chat','count','lights','morn','out','stu']],['kids','תלמידים והורים',['phb','pw','beds','rooms','clean','learn','clubs','act','shab']],['plan','תכנון',['cal','sched','roster','bus','maint','drill']],['admin','ניהול',['mgr','meet','rep','docs','bud','staff']]];
 (function(){const list=document.querySelector('.drawer-list');if(!list)return;let closed=new Set(['plan']);try{const v=localStorage.getItem('pn-dgrp');if(v)closed=new Set(JSON.parse(v))}catch{}
   DGRP.forEach(([k,l,tabs])=>{const g=document.createElement('div');g.className='dgrp'+(closed.has(k)?' closed':'');g.dataset.g=k;
     g.innerHTML=(l?`<div class="dgrp-h" role="button" tabindex="0" aria-expanded="${!closed.has(k)}"><span>${l}</span><span class="ch" aria-hidden="true">▾</span></div>`:'')+'<div class="dgrp-b"></div>';
@@ -5053,7 +5216,7 @@ function subscribeAll(){
       if(!first)q.docChanges().forEach(c=>{const x=c.doc.data();if(c.type==='added'&&x.by!==S.me&&x.kind!=='in')notify('🧾 הוצאה חדשה לאישור',`${x.byName||''}: ${bdMoney(x.amt)}${x.desc?' – '+x.desc:''}`,'exp-'+c.doc.id)});first=false;up()},()=>{}))}
     else{S.subs.push(db.collection('expenses').where('by','==',S.me).onSnapshot(q=>{P.mine=q.docs.map(d=>({id:d.id,...d.data()}));up()},()=>{}));
       S.subs.push(db.collection('expenses').where('kind','==','in').onSnapshot(q=>{P.ins=q.docs.map(d=>({id:d.id,...d.data()}));up()},()=>{}))}}
-  S.subs.push(db.doc('settings/cleanduty').onSnapshot(d=>{S.cd=d.exists?d.data():{};renderClean()},()=>{}));S.unCl2=0;subCl2();S.unCh=0;setTimeout(subCh,1500);S.subs.push(db.doc('settings/buses').onSnapshot(d=>{S.bus=d.exists?d.data():{};renderBus();if(S.sel)try{renderCard(S.students.get(S.sel))}catch(e){}},()=>{}));S.unBa=0;
+  S.subs.push(db.doc('settings/cleanduty').onSnapshot(d=>{S.cd=d.exists?d.data():{};renderClean()},()=>{}));S.unCl2=0;subCl2();S.unCh=0;setTimeout(subCh,1500);S.subs.push(db.doc('settings/agenda').onSnapshot(d=>{S.ag=d.exists?d.data():{};renderCal()},()=>{}));S.subs.push(db.doc('settings/docs').onSnapshot(d=>{S.dtpl=d.exists?d.data():{};renderDocs()},()=>{}));S.subs.push(db.doc('settings/buses').onSnapshot(d=>{S.bus=d.exists?d.data():{};renderBus();if(S.sel)try{renderCard(S.students.get(S.sel))}catch(e){}},()=>{}));S.unBa=0;
   S.subs.push(db.doc('settings/drills').onSnapshot(d=>{S.drD=d.exists?d.data():{};renderDrill();renderEm()},()=>{}));
   S.subs.push(db.doc('settings/meet').onSnapshot(d=>{S.meet=d.exists?d.data():{};if(S.tab==='meet')renderMeet();if(S.sel)renderSheet()},()=>{}));
   S.subs.push(db.doc('settings/cal').onSnapshot(d=>{S.calOv=d.exists?(d.data().ev||{}):{};applyCal();renderCal();renderCalNotes();renderHome();if(S.tab==='shab')renderShab?.()},()=>{}));
