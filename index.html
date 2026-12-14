@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-12-14-92";
+const APP_VERSION = "2026-12-14-93";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -814,6 +814,10 @@ html.ios .btn.primary{box-shadow:0 6px 16px -10px var(--accent)}
 
 
 
+
+/* v93: approvals as documents */
+.ap-list{display:grid;gap:6px;max-height:420px;overflow:auto}.ap-r{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface)}.ap-r>span{flex:1;display:grid;gap:2px;min-width:0}.ap-r small{font-size:.76rem}
+.pa-sig{isolation:isolate;z-index:1}.pa-sig canvas{height:170px;background:#fff}
 /* v91: declutter */
 .drawer-list [data-uh]:not([aria-selected="true"]){display:none!important}
 .app-t.uh{opacity:.45}
@@ -1634,7 +1638,7 @@ html.ios #hmHero .hi{display:none}
     <div style="display:grid;gap:8px"><h2>הערות</h2><div id="shNotes"></div></div></div>
     <div id="shLate" data-st="out"></div>
     <div id="shPc" data-st="out"></div>
-    <div data-perm="out" style="display:grid;gap:8px" data-st="out"><h2>יציאות אחרונות</h2><div id="shMoves"></div></div>
+    <div data-perm="out" style="display:grid;gap:8px" data-st="out"><div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><h2 style="margin:0">יציאות אחרונות</h2><button class="pill-b" type="button" data-act="apStu">✍️ אישורי הורים חתומים</button></div><div id="shMoves"></div></div>
     <div data-perm="students" data-st="info"><form id="editForm" class="panel writer">
       <h2>פרטי תלמיד</h2>
       <div class="grid4">
@@ -2450,6 +2454,12 @@ document.addEventListener('click',async e=>{
     case'busOpen':S.busOpen=S.busOpen===id?null:id;subBusAtt();renderBus();break;
     case'busM':{if(S.ro)break;const cur=busMark(b.dataset.l,id),v=cur===b.dataset.v?'':b.dataset.v;try{await OW(db.collection('shiftlog').add({k:'busAtt',date:S.busD||ymd(new Date()),line:b.dataset.l,sid:id,v,at:Date.now(),by:S.me,byName:S.myName||''}))}catch(e){fail(e)}break}
     case'busCopy':{const l=busLines().find(x=>x.id===id);if(l){try{await navigator.clipboard.writeText(busMsg(l));toast('הרשימה הועתקה')}catch{toast('לא הצלחתי להעתיק')}}break}
+    case'apDoc':{e?.preventDefault?.();const x=(S.pa||[]).concat(S.apL||[]).find(y=>y.id===id);if(x)apPrint([x],'אישור הורים – '+(S.students.get(x.sid)?.name||''));break}
+    case'apSig':e.preventDefault();apSigShow(id);break;
+    case'apLoad':apLoad();break;
+    case'apStu':{const sid=S.sel;closeSheet();S.apS=sid;S.apF=addD(ymd(new Date()),-180);$('t-docs').click();setTimeout(()=>{apLoad().then(()=>$('apP')?.scrollIntoView({behavior:'smooth'}))},100);break}
+    case'apAll':{const L=apRows(),all=L.every(x=>S.apSel?.has(x.id));S.apSel=new Set(all?[]:L.map(x=>x.id));renderAp();break}
+    case'apGo':apPrint(apRows().filter(x=>S.apSel?.has(x.id)),'אישורי הורים');break;
     case'docT':S.docT=id;S.docF={};renderDocs();break;
     case'docNew':S.docEd={fields:[],sigs:'מנהל הפנימייה'};renderDocs();break;
     case'docEdit':{const x=(S.dtpl?.items||[]).find(y=>y.id===id);if(x){S.docEd=JSON.parse(JSON.stringify(x));renderDocs()}break}
@@ -3376,6 +3386,55 @@ async function vcfSave(b){const V=(S.vcf||[]).filter(v=>v.on&&v.sid);if(!V.lengt
 async function phbLoad(){if(S.phbLd)return;if(S.phb&&Date.now()-S.phbAt<10*6e4)return;S.phbLd=1;try{const q=await db.collection('profiles').get();S.phb=new Map(q.docs.map(d=>[d.id,d.data()]));S.phbAt=Date.now()}catch(e){fail(e)}S.phbLd=0;renderPhb()}
 function phbRows(){const P=S.phb||new Map(),q=($('phbQ')?.value||'').trim().toLowerCase();return [...S.students.values()].filter(s=>!s.left&&inFilter(s)).sort((a,b)=>GRADES.indexOf(a.grade)-GRADES.indexOf(b.grade)||(a.name||'').localeCompare(b.name||'','he')).map(s=>({s,p:P.get(s.id)||{}}))
   .filter(({s,p})=>!q||[s.name,s.room,s.grade,p.fatherName,p.motherName,p.fatherPhone,p.motherPhone,p.phone].some(x=>String(x||'').toLowerCase().includes(q)))}
+/* ===== חתימה באצבע (כללי) ===== */
+function sigPad(cv,ph,clr){const cx=cv.getContext('2d');let dr=false,ink=false;cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.lineWidth=4;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#0B1B3A';
+  const pt=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  cv.addEventListener('pointerdown',e=>{dr=true;try{cv.setPointerCapture(e.pointerId)}catch{}const [x,y]=pt(e);cx.beginPath();cx.moveTo(x,y);ph.hidden=true});
+  cv.addEventListener('pointermove',e=>{if(!dr)return;const [x,y]=pt(e);cx.lineTo(x,y);cx.stroke();ink=true});
+  ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{dr=false}));
+  clr.onclick=()=>{cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);ink=false;ph.hidden=false};
+  return {inked:()=>ink,data:()=>{const c2=document.createElement('canvas');c2.width=300;c2.height=100;const k=c2.getContext('2d');k.fillStyle='#fff';k.fillRect(0,0,300,100);k.drawImage(cv,0,0,300,100);return c2.toDataURL('image/jpeg',.7)}}}
+
+/* ===== מסמך אישור הורים (לכל סוגי האישורים) ===== */
+const uaTxt=u=>{u=String(u||'');if(!u)return '';const os=/iPhone|iPad/.test(u)?'iPhone/iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac OS/.test(u)?'Mac':'אחר';const br=/SamsungBrowser/.test(u)?'Samsung Internet':/CriOS|Chrome/.test(u)?'Chrome':/Safari/.test(u)?'Safari':/Firefox/.test(u)?'Firefox':'';return os+(br?' · '+br:'')};
+const apKind=x=>isGrp(x)?['grp','אישור הורים להשתתפות בפעילות']:x.hr?['hr','בקשת הורים ליציאה הביתה – אושרה']:['ex','אישור הורים ליציאה מהפנימייה'];
+const apAbs=v=>{try{return new Intl.DateTimeFormat('he-IL',{weekday:'short',day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(v))}catch{return new Date(v).toLocaleString('he-IL')}};
+function apPage(x){const s=S.students.get(x.sid)||{},p=S.profiles?.get(x.sid)||{},hq=x.hr?(S.hr||[]).find(y=>y.id===x.hr):null,[k,ttl]=apKind(x),sig=x.sig||hq?.sig||'';
+  const r=(a,b)=>b?`<tr><th>${a}</th><td>${b}</td></tr>`:'';const st=x.status==='ok'?'<b style="color:#1E7B3A">✓ אושר</b>':x.status==='no'?'<b style="color:#B3261E">✗ לא אושר</b>':'⏳ ממתין לתשובה';
+  return `${prHead()}<h1 style="text-align:center;margin:14px 0 4px">${esc(ttl)}</h1><div style="text-align:center;color:#667;font-size:12px;margin-bottom:12px">מזהה אישור: ${esc(x.id)}</div>
+  <table class="ap"><tbody>
+   ${r('שם התלמיד',esc(s.name||x.first||''))}${r('כיתה / חדר',esc([s.grade?'כיתה '+s.grade:'',s.room?'חדר '+s.room:''].filter(Boolean).join(' · ')))}${r('מספר ת״ז',p.idNum?esc(p.idNum):'')}
+   ${k==='grp'?r('הפעילות',esc(String(x.reason||'').slice(GRP_P.length))):r('סיבת היציאה',esc(x.reason||''))}
+   ${r('יציאה',x.from?esc(apAbs(x.from)):'')}${r('חזרה',x.backBy?esc(apAbs(x.backBy)):'')}${r('אמצעי הגעה',esc(x.trans||hq?.how||''))}${r('הערות',esc(hq?.note||''))}
+   ${x.night?r('פעילות ערב/לילה','כן'):''}${x.water?r('פעילות מים',x.status==='ok'?(x.swim?'ההורה אישר שהילד יודע לשחות':'<b>לא אושר</b> שהילד יודע לשחות'):'כן'):''}
+   ${x.health?r('הצהרת בריאות',esc(PA_H[x.health]||x.health)+(x.hNote?' – '+esc(x.hNote):'')):''}
+   ${r('שם ההורה',esc(x.pName||hq?.pName||'')+(x.rel||hq?.rel?' ('+esc(x.rel||hq?.rel)+')':''))}${r('טלפון ההורה',hq?.phone?`<span dir="ltr">${esc(hq.phone)}</span>`:'')}
+   ${r('תשובת ההורה',st)}${r(k==='hr'?'מועד שליחת הבקשה':'מועד התשובה',x.pAt?esc(apAbs(x.pAt)):'')}${r('מכשיר',esc(uaTxt(x.ua||hq?.ua)))}
+   ${k==='hr'?r('אושר בפנימייה ע״י',esc(x.byName||'')+(x.at?' · '+esc(apAbs(x.at)):'')):r('הבקשה נשלחה ע״י',esc(x.byName||'')+(x.at?' · '+esc(apAbs(x.at)):''))}
+  </tbody></table>
+  <div class="ap-sig"><div><div class="ap-sl">חתימת ההורה</div>${sig?`<img src="${esc(sig)}" alt="חתימת ההורה">`:'<div class="ap-ns">— אין חתימה דיגיטלית —</div>'}<div class="ap-sn">${esc(x.pName||hq?.pName||'')}</div></div><div><div class="ap-sl">מנהל הפנימייה</div><div style="height:70px"></div><div class="ap-sn">&nbsp;</div></div></div>
+  <div style="font-size:11px;color:#778;margin-top:22px;border-top:1px solid #ccd;padding-top:6px">המסמך הופק ממערכת הפנימייה ב-${esc(apAbs(Date.now()))} ע״י ${esc(S.myName||'')}. האישור נחתם על ידי ההורה באופן מקוון דרך קישור אישי, ונשמר עם תאריך, שעה וסוג המכשיר.</div>`}
+function apPrint(L,title){if(!L.length){toast('אין אישורים להפקה');return}
+  const css=`body{font-family:Arial,sans-serif;color:#16222A;padding:20px;max-width:800px;margin:auto}h1{color:#0E5DB4;font-size:22px}table.ap{width:100%;border-collapse:collapse;font-size:14px}table.ap th{width:32%;text-align:right;background:#F2F6FB;color:#334;font-weight:600}table.ap th,table.ap td{border:1px solid #D5DDE8;padding:7px 9px;vertical-align:top}
+   .ap-sig{display:flex;gap:30px;margin-top:26px;break-inside:avoid}.ap-sig>div{flex:1;text-align:center}.ap-sig img{height:70px;max-width:240px;object-fit:contain}.ap-sl{font-size:12px;color:#556;margin-bottom:4px}.ap-sn{border-top:1px solid #556;margin-top:4px;padding-top:4px;font-size:12px}.ap-ns{height:70px;display:grid;place-items:center;color:#99a;font-size:12px}${PR_CSS}`;
+  const html=`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(title||'אישורי הורים')}</title><style>${css}</style></head><body>${L.map((x,i)=>`<div${i<L.length-1?' style="page-break-after:always"':''}>${apPage(x)}</div>`).join('')}<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
+  let f=$('prFrame');if(!f){f=document.createElement('iframe');f.id='prFrame';f.style.cssText='position:fixed;width:0;height:0;border:0;left:-9999px';document.body.appendChild(f)}f.srcdoc=html}
+function apSigShow(id){const x=(S.pa||[]).concat(S.apL||[]).find(y=>y.id===id);if(!x?.sig)return;const d=document.createElement('div');d.className='sheet-bg';d.innerHTML=`<div class="sheet" style="max-width:420px"><div class="sheet-top"><h2 style="font-size:1.1rem">✍️ חתימת ${esc(x.pName||'ההורה')}</h2><button class="btn small" type="button">סגור</button></div><div style="background:#fff;border-radius:12px;padding:10px;text-align:center"><img src="${esc(x.sig)}" alt="" style="max-width:100%;height:auto"></div><p class="muted" style="font-size:.82rem">${x.pAt?'נחתם ב-'+esc(when(x.pAt)):''}${x.ua?' · '+esc(uaTxt(x.ua)):''}</p></div>`;d.onclick=e=>{if(e.target===d||e.target.tagName==='BUTTON')d.remove()};document.body.appendChild(d)}
+/* מסך הפקה: כל האישורים בטווח תאריכים */
+async function apLoad(){const f=S.apF||(S.apF=addD(ymd(new Date()),-30)),to=S.apT||(S.apT=ymd(new Date()));S.apBusy=1;renderAp();
+  try{const a=new Date(f+'T00:00').getTime(),b=new Date(to+'T23:59').getTime();const q=await db.collection('pappr').where('at','>=',a).where('at','<=',b).get();S.apL=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status!=='pending').sort((x,y)=>(y.pAt||y.at)-(x.pAt||x.at));S.apSel=new Set(S.apL.map(x=>x.id))}
+  catch(e){S.apL=[];S.apErr=1;fail(e)}S.apBusy=0;renderAp()}
+function apRows(){const k=S.apK||'all',sid=S.apS||'';return (S.apL||[]).filter(x=>(k==='all'||apKind(x)[0]===k)&&(!sid||x.sid===sid))}
+function renderAp(){const el=$('apP');if(!el)return;if(!(has('out')||S.mgr)){el.hidden=true;return}el.hidden=false;
+  if(!S.apL&&!S.apBusy){el.innerHTML=`<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><h2 style="margin:0">✍️ אישורי הורים חתומים</h2><button class="pill-b pri" type="button" data-act="apLoad">טעינת האישורים</button></div><p class="muted" style="margin:4px 0 0;font-size:.85rem">כל אישורי ההורים – יציאות, פעילויות ובקשות יציאה הביתה – כמסמך עם החתימה, להדפסה או PDF.</p>`;return}
+  const L=apRows(),sel=L.filter(x=>S.apSel?.has(x.id)),st=allSorted().filter(s=>!s.left);
+  el.innerHTML=`<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><h2 style="margin:0">✍️ אישורי הורים חתומים</h2>${S.apBusy?'<span class="muted">טוען…</span>':''}</div>
+   <div class="grid2"><label>מתאריך<input type="date" id="apF" value="${S.apF}"></label><label>עד תאריך<input type="date" id="apT" value="${S.apT}"></label></div>
+   <div class="grid2"><label>סוג<select id="apK">${[['all','כל האישורים'],['ex','יציאות (קישור מהצוות)'],['hr','בקשות יציאה מההורים'],['grp','יציאות מאורגנות / פעילויות']].map(([k,l])=>`<option value="${k}"${(S.apK||'all')===k?' selected':''}>${l}</option>`).join('')}</select></label><label>תלמיד<select id="apS"><option value="">כל התלמידים</option>${st.map(s=>`<option value="${s.id}"${S.apS===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label></div>
+   <div class="row" style="gap:6px;flex-wrap:wrap"><button class="pill-b" type="button" data-act="apAll">${sel.length===L.length&&L.length?'ביטול סימון':'סימון הכל'}</button><button class="btn primary" type="button" data-act="apGo"${sel.length?'':' disabled'}>🖨 הפקת ${sel.length} מסמכים (PDF)</button></div>
+   <div class="ap-list">${L.length?L.map(x=>{const s=S.students.get(x.sid),[,tt]=apKind(x);return `<label class="ap-r"><input type="checkbox" class="apC" value="${x.id}"${S.apSel?.has(x.id)?' checked':''}><span><b>${esc(s?.name||x.first||'')}</b> <span class="chip ${x.status==='ok'?'ok':'bad'}" style="font-size:.7rem">${x.status==='ok'?'אושר':'לא אושר'}</span><small class="muted">${esc(tt)}${x.reason?' · '+esc(String(x.reason).replace(GRP_P,'').slice(0,40)):''} · ${esc(when(x.pAt||x.at))}${x.sig?' · ✍️':''}</small></span><button type="button" class="pill-b" data-act="apDoc" data-id="${x.id}">📄</button></label>`}).join(''):'<p class="muted">אין אישורים בטווח הזה.</p>'}</div>`}
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='apF'||t.id==='apT'){S[t.id]=t.value;apLoad()}else if(t.id==='apK'){S.apK=t.value;renderAp()}else if(t.id==='apS'){S.apS=t.value;renderAp()}
+  else if(t.classList?.contains('apC')){S.apSel=S.apSel||new Set();t.checked?S.apSel.add(t.value):S.apSel.delete(t.value);renderAp()}});
 /* ===== יומן אירועים: settings/agenda {items:[{id,title,type,date,end,allDay,from,to,place,desc,aud:'all'|[names],by,byName,at}]} ===== */
 const AG_T=[['event','אירוע','#2A7FA8'],['meet','ישיבה','#7B4BB7'],['trip','טיול','#2E8B57'],['work','סדנה','#C46A1B'],['vac','חופשה','#B23A55'],['exam','מבחן','#3E8E7E'],['other','אחר','#6B7780']];
 const agT=k=>AG_T.find(x=>x[0]===k)||AG_T[6];
@@ -3448,7 +3507,7 @@ function docFill(tp,s,F){const v={...docVals(s)};(tp.fields||[]).forEach(([l,ty]
   return esc(tp.body||'').replace(/\{\{([^}]+)\}\}/g,(m,k)=>k in v?esc(v[k]):m).replace(/\n/g,'<br>')}
 function docTargets(){const sel=S.docSel||'';if(!sel)return [];if(sel.startsWith('g:'))return allSorted().filter(s=>!s.left&&!s.guest&&s.grade===sel.slice(2));const s=S.students.get(sel);return s?[s]:[]}
 function renderDocs(){const el=$('docB');if(!el||S.tab!=='docs')return;
-  if(S.docEd){el.innerHTML=docEdForm();return}
+  if(S.docEd){el.innerHTML=docEdForm();return}setTimeout(renderAp,0);
   const T=docAll(),tp=T.find(x=>x.id===S.docT)||T[0];S.docT=tp.id;S.docF=S.docF||{};const st=allSorted().filter(s=>!s.left&&!s.guest),tg=docTargets(),ed=(S.owner||has('mgr'))&&!S.ro;
   el.innerHTML=`<div class="panel phb-hd"><h2>הפקת מסמכים</h2><span class="muted" style="font-size:.85rem">בוחרים תבנית ותלמיד, הפרטים מתמלאים מהכרטיס, ומדפיסים או שומרים כ-PDF</span>
    <div class="doc-tp">${T.map(x=>`<button type="button" class="doc-c" data-act="docT" data-id="${x.id}" aria-pressed="${x.id===tp.id}">${IC.id}<b>${esc(x.name)}</b>${x.id.startsWith('b-')?'':'<small>תבנית שלכם</small>'}</button>`).join('')}${ed?'<button type="button" class="doc-c add" data-act="docNew"><b>+ תבנית חדשה</b><small>עם שדות שמתמלאים לבד</small></button>':''}</div></div>
@@ -3456,6 +3515,7 @@ function renderDocs(){const el=$('docB');if(!el||S.tab!=='docs')return;
    <label>עבור<select id="docS"><option value="">— בחרו תלמיד —</option><optgroup label="כיתה שלמה (מסמך לכל תלמיד)">${GRADES.map(g=>`<option value="g:${g}"${S.docSel==='g:'+g?' selected':''}>כל כיתה ${g}</option>`).join('')}</optgroup><optgroup label="תלמיד">${st.map(s=>`<option value="${s.id}"${S.docSel===s.id?' selected':''}>${esc(s.name)}${s.grade?' · '+esc(s.grade):''}</option>`).join('')}</optgroup></select></label>
    ${(tp.fields||[]).map(([l,ty],i)=>ty==='area'?`<label>${esc(l)}<textarea class="docF" data-k="${esc(l)}" rows="4">${esc(S.docF[l]||'')}</textarea></label>`:`<label>${esc(l)}<input class="docF" data-k="${esc(l)}" type="${ty==='date'?'date':ty==='time'?'time':'text'}" value="${esc(S.docF[l]||'')}"></label>`).join('')}
    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-act="docPrint"${tg.length?'':' disabled'}>🖨 הדפסה / PDF${tg.length>1?` (${tg.length} מסמכים)`:''}</button>${!tp.id.startsWith('b-')&&ed?`<button class="btn" type="button" data-act="docEdit" data-id="${tp.id}">✏️ עריכת התבנית</button>`:''}</div></div>
+  <div class="panel" id="apP" style="display:grid;gap:10px"></div>
   ${tg.length?`<div class="doc-pv"><div class="doc-pg"><div class="doc-lh">${(()=>{const lg=document.querySelector('.lg-logo')?.src;return lg?`<img src="${lg}" alt="">`:''})()}<div><b>ישיבה לצעירים דעת תבונות</b><span>הפנימייה</span></div></div><h3>${esc(tp.title||tp.name)}</h3><div class="doc-bd">${docFill(tp,tg[0],S.docF)}</div><div class="doc-sg">${String(tp.sigs||'').split(',').filter(Boolean).map(x=>`<span>${esc(x.trim())}</span>`).join('')}</div></div>${tg.length>1?`<p class="muted" style="text-align:center;font-size:.82rem">תצוגה של המסמך הראשון מתוך ${tg.length}</p>`:''}</div>`:'<div class="panel muted">בחרו תלמיד או כיתה כדי לראות תצוגה מקדימה.</div>'}`}
 function docEdForm(){const E=S.docEd;return `<div class="panel" style="display:grid;gap:10px"><h2 style="margin:0">${E.id?'עריכת תבנית':'תבנית מסמך חדשה'}</h2>
   <label>שם התבנית<input id="deN" maxlength="50" value="${esc(E.name||'')}" placeholder="למשל: אישור השתתפות בטיול"></label>
@@ -3841,7 +3901,7 @@ function renderHr(){const el=$('hrList');if(!el)return;const L=S.hr.filter(x=>S.
       <div>📞 <a href="tel:${esc(x.phone||'')}" dir="ltr">${esc(x.phone||'')}</a> ${ph.length?(known?'<span class="chip ok">הטלפון מופיע בתיק</span>':'<span class="chip bad">⚠ הטלפון לא מופיע בתיק – כדאי להתקשר לוודא</span>'):''}</div></div>
      <div class="row" style="gap:6px;flex-basis:100%">${st==='pending'?(hrCan()?`<button class="btn small primary" type="button" data-act="hrOk" data-id="${x.id}">✓ אשר</button><button class="btn small" type="button" data-act="hrNo" data-id="${x.id}">✗ לא מאשר</button>`:'<span class="muted" style="font-size:.88rem">ממתין לאישור המנהל</span>'):(waNum(x.phone)?`<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/${waNum(x.phone)}?text=${encodeURIComponent(hrTxt(x,st==='ok'))}">💬 עדכן את ההורה</a>`:'')}${hrCan()?`<button class="btn small" type="button" data-act="hrDel" data-id="${x.id}">הסר</button>`:''}</div></div>`}).join('')}</div></div>`}
 async function hrDecide(id,ok,b){const x=S.hr.find(y=>y.id===id);if(!x)return;if(b)b.disabled=true;const at=Date.now();
-  try{if(ok){const s=S.students.get(x.sid),pid=rid();await OW(db.doc('pappr/'+pid).set({sid:x.sid,first:x.first||s?.firstName||String(s?.name||'').split(' ')[0],reason:'בקשת ההורים'+(x.reason?': '+x.reason:''),backBy:x.to||null,from:x.from||null,status:'ok',pName:(x.pName||'הורה')+(x.rel?' ('+x.rel+')':''),pAt:x.at,at,exp:at+3*864e5,by:S.me,byName:S.myName||'',hr:id}))}
+  try{if(ok){const s=S.students.get(x.sid),pid=rid();await OW(db.doc('pappr/'+pid).set({sid:x.sid,first:x.first||s?.firstName||String(s?.name||'').split(' ')[0],reason:'בקשת ההורים'+(x.reason?': '+x.reason:''),backBy:x.to||null,from:x.from||null,status:'ok',pName:(x.pName||'הורה')+(x.rel?' ('+x.rel+')':''),pAt:x.at,at,exp:at+3*864e5,by:S.me,byName:S.myName||'',hr:id,...(x.sig?{sig:x.sig}:{}),...(x.ua?{ua:x.ua}:{})}))}
     await OW(db.doc('hreq/'+id).update({status:ok?'ok':'no',dBy:S.me,dByName:S.myName||'',dAt:at}));toast(ok?'הבקשה אושרה – כשהתלמיד יוצא לוחצים "רשום יציאה"':'הבקשה נדחתה')}catch(e){fail(e);if(b)b.disabled=false}}
 function renderHrLink(){const P=$('hrLinkP');if(!P)return;P.hidden=!((has('out')||S.mgr)&&!S.ro);if(P.hidden)return;const sel=$('hrStu'),v=sel.value;
   if(sel.options.length!==allSorted().length+1){sel.innerHTML='<option value="">בחרו תלמיד…</option>'+allSorted().map(s=>`<option value="${s.id}">${esc(s.name)}${s.grade?' · '+esc(s.grade):''}${S.htok.has(s.id)?' ✓':''}</option>`).join('');sel.value=v}
@@ -3882,15 +3942,18 @@ async function hrPage(tok){const v=document.createElement('main');v.id='paView';
      <label class="hr-l">איך יצא<select id="hrHow"><option>ההורים אוספים</option><option value="הסעה אחרת" data-esc="1">מישהו אחר אוסף (מלווה)</option><option>תחבורה ציבורית</option><option>הסעה אחרת</option></select></label>
      <div id="hrEsc" hidden style="display:grid;gap:8px"><label class="hr-l">שם המלווה<input id="hrEsN" maxlength="40" autocomplete="off"></label><label class="hr-l">טלפון המלווה<input id="hrEsP" type="tel" inputmode="tel" maxlength="20" autocomplete="off"></label></div>
      <label class="hr-l">הערה (לא חובה)<textarea id="hrNote" maxlength="280" rows="2"></textarea></label>
+     <div><div style="font-weight:700;margin-bottom:4px">חתימת ההורה *</div><div class="pa-sig"><canvas id="hrSig" width="600" height="200" aria-label="חתמו כאן באצבע"></canvas><span class="ph" id="hrSigPh">חתמו כאן באצבע</span><button class="btn small x" type="button" id="hrSigX">נקה</button></div><div class="pa-decl">בחתימתי אני מבקש/ת ומאשר/ת את יציאת הילד מהפנימייה כמפורט למעלה, ומקבל/ת אחריות עליו בזמן היציאה.</div></div>
      <div id="hrErr" class="notice" hidden></div>
      <button class="btn primary" type="submit" id="hrSend">שליחת הבקשה למנהל הפנימייה</button></form><div id="hrHist" style="display:grid;gap:8px"></div>`);
+    const SG=sigPad($('hrSig'),$('hrSigPh'),$('hrSigX'));
     const isEsc=()=>!!$('hrHow').selectedOptions[0]?.dataset.esc;$('hrHow').onchange=()=>{$('hrEsc').hidden=!isEsc()};
     $('hrF').onsubmit=async e=>{e.preventDefault();const err=m=>{$('hrErr').textContent=m;$('hrErr').hidden=false};const f=new Date($('hrFrom').value).getTime(),to=new Date($('hrTo').value).getTime();
       if(!(f>0&&to>0))return err('נא למלא מתי לצאת ומתי לחזור');if(to<=f)return err('שעת החזרה צריכה להיות אחרי שעת היציאה');if(f<Date.now()-2*36e5)return err('שעת היציאה כבר עברה');
       if(String($('hrP').value).replace(/\D/g,'').length<9)return err('נא לכתוב מספר טלפון מלא');
       const esc2=isEsc()?{n:$('hrEsN').value.trim().slice(0,40),p:$('hrEsP').value.trim().slice(0,20)}:null;if(esc2&&!esc2.n)return err('נא לכתוב את שם המלווה');if(esc2&&esc2.p.replace(/\D/g,'').length<9)return err('נא לכתוב טלפון מלא של המלווה');
+      if(!SG.inked())return err('נא לחתום באצבע במסגרת החתימה');
       const kids=fam?TT.filter(x=>[...v.querySelectorAll('.hrKid:checked')].some(c=>c.value===x.tok)):[{...t,tok}];if(!kids.length)return err('סמנו עבור מי מהילדים הבקשה');
-      const d={tok:kids[0].tok,sid:kids[0].sid,first:kids[0].first||'',pName:$('hrN').value.trim().slice(0,50),rel:(v.querySelector('[name=hrRel]:checked')||{}).value||'',phone:$('hrP').value.trim().slice(0,20),from:f,to,reason:$('hrR').value,how:$('hrHow').value,note:((esc2?`מלווה: ${esc2.n}, ${esc2.p}`:'')+(esc2&&$('hrNote').value.trim()?' · ':'')+$('hrNote').value.trim()).slice(0,280),at:Date.now(),status:'pending'};
+      const d={tok:kids[0].tok,sid:kids[0].sid,first:kids[0].first||'',pName:$('hrN').value.trim().slice(0,50),rel:(v.querySelector('[name=hrRel]:checked')||{}).value||'',phone:$('hrP').value.trim().slice(0,20),from:f,to,reason:$('hrR').value,how:$('hrHow').value,note:((esc2?`מלווה: ${esc2.n}, ${esc2.p}`:'')+(esc2&&$('hrNote').value.trim()?' · ':'')+$('hrNote').value.trim()).slice(0,280),at:Date.now(),status:'pending',sig:SG.data(),ua:String(navigator.userAgent||'').slice(0,200)};
       $('hrSend').disabled=true;try{for(const k of kids){const id=rid();await db.doc('hreq/'+id).set({...d,tok:k.tok,sid:k.sid,first:k.first||''});mine.push(id)}try{localStorage.setItem(K,JSON.stringify(mine.slice(-10)))}catch{}
         box(`<h1 style="text-align:center">✓ הבקשה נשלחה</h1><p>הבקשה של ${esc(kids.map(k=>k.first||'').join(' ו'))} הגיעה למנהל הפנימייה. אחרי ההחלטה נעדכן אתכם. אפשר לחזור לקישור הזה כדי לראות אם הבקשה אושרה.</p><button class="btn" type="button" id="hrAgain">בקשה נוספת</button><div id="hrHist" style="display:grid;gap:8px"></div>`);$('hrAgain').onclick=form;hist()}
       catch(x){$('hrSend').disabled=false;err('לא הצלחנו לשלוח. בדקו את החיבור לאינטרנט ונסו שוב, או התקשרו לצוות הפנימייה.')}};
@@ -3971,7 +4034,7 @@ function renderGrp(){const el=$('grpBox');if(!el)return;const can=(has('out')||S
     if(open){const its=g.items.slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||(S.students.get(a.sid)?.name||'').localeCompare(S.students.get(b.sid)?.name||'','he'));
       its.filter(x=>x.status==='pending'&&!S.grpPhL.has(x.sid)).forEach(x=>{S.grpPhL.add(x.sid);paPhones(x.sid).then(p=>{S.grpPh[x.sid]=p;renderGrp()})});
       h+=`<span class="muted" style="font-size:.85rem">לחצו על כל הורה לפתיחת וואטסאפ עם הקישור האישי שלו, ושלחו. ההודעה לא נשלחת לבד.</span><div class="list">${its.map(x=>{const s=S.students.get(x.sid);if(!s)return '';const ph=S.grpPh[x.sid]||[],st=x.status;
-        return `<div class="item" style="flex-wrap:wrap">${av(s)}<span class="name" style="flex:1">${esc(s.name)}<span class="meta">${esc(s.grade||'')}${x.pName&&st!=='pending'?' · '+esc(x.pName)+(x.rel?' ('+esc(x.rel)+')':''):''}${x.health?' · '+esc(PA_H[x.health]||'')+(x.hNote?': '+esc(x.hNote):''):''}${x.water&&st==='ok'?(x.swim?' · 🏊 יודע לשחות':' · ⚠️ לא אושר שיודע לשחות'):''}${x.sig?' · ✍️ חתום':''}</span></span><span class="chip ${st==='ok'?'ok':st==='no'?'bad':'warn'}">${st==='ok'?'✓ אישרו':st==='no'?'✗ לא אישרו':'⏳ ממתין'}</span>
+        return `<div class="item" style="flex-wrap:wrap">${av(s)}<span class="name" style="flex:1">${esc(s.name)}<span class="meta">${esc(s.grade||'')}${x.pName&&st!=='pending'?' · '+esc(x.pName)+(x.rel?' ('+esc(x.rel)+')':''):''}${x.health?' · '+esc(PA_H[x.health]||'')+(x.hNote?': '+esc(x.hNote):''):''}${x.water&&st==='ok'?(x.swim?' · 🏊 יודע לשחות':' · ⚠️ לא אושר שיודע לשחות'):''}${x.sig?' · <a href="#" data-act="apSig" data-id="'+x.id+'">✍️ חתום</a>':''}</span></span><span class="chip ${st==='ok'?'ok':st==='no'?'bad':'warn'}">${st==='ok'?'✓ אישרו':st==='no'?'✗ לא אישרו':'⏳ ממתין'}</span>${st!=='pending'?`<button class="btn small" type="button" data-act="apDoc" data-id="${x.id}" title="מסמך אישור להדפסה / PDF">📄</button>`:''}
           ${st==='pending'?`<div class="row" style="gap:6px;flex-basis:100%;flex-wrap:wrap">${ph.map(([n,p])=>{const k=x.id+'|'+waNum(p),dn=sent.has(k);return `<a class="btn small${dn?'':' primary'}" target="_blank" rel="noopener" data-act="grpSent" data-k="${esc(k)}" href="https://wa.me/${waNum(p)}?text=${encodeURIComponent(paTxt(x,n))}">${dn?'✓ נשלח ל':'💬 שלח ל'}${esc(n||'הורה')}</a>`}).join('')}${S.grpPhL.has(x.sid)&&!ph.length?'<span class="muted" style="font-size:.85rem">אין טלפון הורה בכרטיס</span>':''}<a class="btn small" target="_blank" rel="noopener" data-act="grpSent" data-k="${esc(x.id+'|any')}" href="https://wa.me/?text=${encodeURIComponent(paTxt(x,''))}">💬 למספר אחר</a></div>`:''}</div>`}).join('')}</div>`}
     h+=`</div>`}
   if(!S.grpNew&&!G.length)h='';
@@ -3985,7 +4048,7 @@ function renderPa(){renderHr();renderHrLink();renderGrp();const el=$('paList');i
     return `<div class="item" style="flex-wrap:wrap">${av(s)}<button class="name" data-act="open" data-id="${s.id}">${esc(s.name)}<span class="meta">${esc(x.reason||'')}${x.backBy?' · חזרה '+when(x.backBy):''} · נשלח ${when(x.at)}</span></button>
      <span class="chip ${st==='ok'?'ok':st==='no'?'bad':'warn'}">${st==='ok'?'✓ ההורים אישרו':st==='no'?'✗ ההורים לא אישרו':'⏳ ממתין לאישור'}${x.pName&&st!=='pending'?' ('+esc(x.pName)+')':''}</span>
      ${st==='ok'&&paFrom(x)>Date.now()?`<span class="muted" style="flex-basis:100%;font-size:.88rem">🕒 היציאה תירשם אוטומטית ${esc(paWhen(paFrom(x)))}, ומאותו רגע הוא יופיע כ"בחוץ" בנוכחות, בכיבוי אורות ובהשכמה.</span>`:''}
-     <div class="row" style="gap:6px;flex-basis:100%">${st==='ok'&&!S.ro&&!isOut(x.sid)?`<button class="btn small primary" type="button" data-act="paGo" data-id="${x.id}">${paFrom(x)>Date.now()?'יצא כבר – רשום עכשיו':'רשום יציאה'}</button>`:''}${st==='pending'?ph.map(([n,p])=>`<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/${waNum(p)}?text=${encodeURIComponent(paTxt(x,n))}">💬 שלח ל${esc(n||'הורה')}</a>`).join('')+`<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(paTxt(x,''))}">💬 וואטסאפ${ph.length?' – איש קשר אחר':''}</a><button class="btn small" type="button" data-act="paCopy" data-id="${x.id}">📋 העתק קישור</button>`:''}${S.ro?'':`<button class="btn small" type="button" data-act="paDel" data-id="${x.id}">${st==='pending'?'בטל בקשה':'הסר'}</button>`}</div></div>`}).join('')}</div></div>`}
+     <div class="row" style="gap:6px;flex-basis:100%">${st==='ok'&&!S.ro&&!isOut(x.sid)?`<button class="btn small primary" type="button" data-act="paGo" data-id="${x.id}">${paFrom(x)>Date.now()?'יצא כבר – רשום עכשיו':'רשום יציאה'}</button>`:''}${st==='pending'?ph.map(([n,p])=>`<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/${waNum(p)}?text=${encodeURIComponent(paTxt(x,n))}">💬 שלח ל${esc(n||'הורה')}</a>`).join('')+`<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(paTxt(x,''))}">💬 וואטסאפ${ph.length?' – איש קשר אחר':''}</a><button class="btn small" type="button" data-act="paCopy" data-id="${x.id}">📋 העתק קישור</button>`:''}${st!=='pending'?`<button class="btn small" type="button" data-act="apDoc" data-id="${x.id}">📄 מסמך אישור</button>`:''}${S.ro?'':`<button class="btn small" type="button" data-act="paDel" data-id="${x.id}">${st==='pending'?'בטל בקשה':'הסר'}</button>`}</div></div>`}).join('')}</div></div>`}
 async function paReq(b){const sid=$('outStudent').value;if(!sid){toast('בחרו תלמיד');return}const s=S.students.get(sid);if(!s)return;
   const reason=[$('outReason').value,$('outOther').value.trim()].filter(Boolean).join(' · '),bv=$('outBack').value,backBy=bv?new Date(bv).getTime():null;
   const id=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(36).padStart(2,'0')).join('').slice(0,26);
