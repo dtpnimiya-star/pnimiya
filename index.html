@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-12-14-93";
+const APP_VERSION = "2026-12-14-94";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -878,6 +878,28 @@ html.ios #hmHero .hi{display:none}
 .rg-c b{position:relative;font-size:1.2rem;font-variant-numeric:tabular-nums}.rg-c b small{font-size:.65rem}
 .rg.ok .rg-p{stroke:var(--ok)}.rg.warn .rg-p{stroke:var(--warn)}.rg.bad .rg-p{stroke:var(--bad)}.rg.bad b{color:var(--bad)}.rg.warn b{color:var(--warn)}
 .sh-tabs{gap:6px;padding:8px 2px}.sh-tabs button{border:0!important;background:color-mix(in srgb,var(--accent) 7%,var(--surface))!important;color:var(--ink)!important;font-weight:600}.sh-tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 22%,var(--surface))!important;color:var(--accent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
+.famst{display:grid;gap:3px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--card,#fff)}
+.famst.warn{border-color:#E3B341;background:#FFF8E6;color:#5A4300}
+.famst small{font-size:.82rem;opacity:.85}
+#lockBg{position:fixed;inset:0;z-index:100000;background:#F3F6FA;display:grid;place-items:center;padding:20px;color:#16222A}
+html[data-theme=dark] #lockBg{background:#0F1720;color:#E8EEF5}
+#lockBg[hidden]{display:none}
+#lockBg .lk{width:100%;max-width:330px;display:grid;justify-items:center;gap:12px;text-align:center}
+#lockBg .lk img{width:84px;height:84px;object-fit:contain}
+#lockBg .lk h2{margin:0;font-size:1.2rem}
+#lockBg .lk p{margin:0;font-size:.9rem;opacity:.75;min-height:1.2em}
+#lockBg .lk p.err{color:#C0392B;opacity:1;font-weight:600}
+#lockBg .dots{display:flex;gap:14px;direction:ltr;margin:6px 0}
+#lockBg .dots i{width:14px;height:14px;border-radius:50%;border:2px solid #0E5DB4}
+#lockBg .dots i.on{background:#0E5DB4}
+#lockBg .dots.shake{animation:lkShake .35s}
+#lockBg .pad{display:grid;grid-template-columns:repeat(3,72px);gap:12px;direction:ltr}
+#lockBg .pad button{height:72px;border-radius:50%;border:1px solid rgba(14,93,180,.25);background:rgba(14,93,180,.06);color:inherit;font-size:1.6rem;font-weight:600;cursor:pointer}
+#lockBg .pad button:active{background:rgba(14,93,180,.2)}
+#lockBg .pad button.ghost{border:none;background:none;font-size:.95rem}
+#lockBg .lk-l{background:none;border:none;color:#0E5DB4;font-size:.9rem;cursor:pointer;text-decoration:underline;padding:6px}
+@keyframes lkShake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.idmask{background:none;border:1px dashed var(--line);border-radius:8px;padding:1px 8px;font:inherit;color:inherit;cursor:pointer}
 </style>
 </head>
 <body>
@@ -946,14 +968,14 @@ html.ios #hmHero .hi{display:none}
       <form id="pwForm" style="display:grid;gap:8px">
         <h2>שינוי סיסמה</h2>
         <input type="password" id="pwOld" placeholder="סיסמה נוכחית" autocomplete="current-password" required dir="ltr" aria-label="סיסמה נוכחית">
-        <input type="password" id="pwNew" placeholder="סיסמה חדשה (6 תווים לפחות)" autocomplete="new-password" required minlength="6" dir="ltr" aria-label="סיסמה חדשה">
+        <input type="password" id="pwNew" placeholder="סיסמה חדשה (8 תווים לפחות)" autocomplete="new-password" required minlength="8" dir="ltr" aria-label="סיסמה חדשה">
         <div class="row"><button class="btn primary" type="submit">שמור סיסמה</button><button class="btn" type="button" data-act="logout">יציאה מהחשבון</button></div>
       </form>
       <form id="ownForm" style="display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px" hidden>
         <h2>החלפת שם משתמש וסיסמה למנהל</h2>
         <span class="muted" style="font-size:.88rem">בחרו שם משתמש וסיסמה חדשים. אין צורך בסיסמה הישנה. כל הנתונים והעובדים נשארים.</span>
         <input id="owUser" placeholder="שם משתמש חדש (באנגלית או מספרים)" required dir="ltr" autocapitalize="none" spellcheck="false" autocomplete="off" aria-label="שם משתמש חדש">
-        <input id="owPass" placeholder="סיסמה חדשה (6 תווים לפחות)" required minlength="6" dir="ltr" autocapitalize="none" spellcheck="false" autocomplete="off" aria-label="סיסמה חדשה">
+        <input id="owPass" placeholder="סיסמה חדשה (8 תווים לפחות)" required minlength="8" dir="ltr" autocapitalize="none" spellcheck="false" autocomplete="off" aria-label="סיסמה חדשה">
         <div><button class="btn primary" type="submit" id="owBtn">שמור פרטי כניסה חדשים</button></div>
         <div id="owMsg" class="notice" hidden></div>
       </form>
@@ -1015,6 +1037,7 @@ html.ios #hmHero .hi{display:none}
       <input id="lgFull" placeholder="השם שלך" autocomplete="name" aria-label="השם שלך" hidden>
       <input id="lgUser" placeholder="שם משתמש" autocomplete="username" autocapitalize="none" spellcheck="false" required dir="ltr" aria-label="שם משתמש">
       <input id="lgPass" type="password" placeholder="סיסמה" autocomplete="current-password" required dir="ltr" aria-label="סיסמה">
+      <label class="muted" style="display:flex;gap:8px;align-items:center;font-size:.9rem"><input type="checkbox" id="lgShared"> מכשיר משותף או זר – לא לשמור את הכניסה</label>
       <button class="btn primary" type="submit" id="lgBtn">כניסה</button>
       <div id="lgErr" class="notice" hidden></div>
     </form>
@@ -1491,13 +1514,14 @@ html.ios #hmHero .hi{display:none}
         <input id="nsUser" placeholder="שם משתמש (באנגלית)" required dir="ltr" autocapitalize="none" spellcheck="false" aria-label="שם משתמש">
         <input id="nsEmail" type="email" dir="ltr" placeholder="מייל של העובד (לשליחת פרטי הכניסה)" aria-label="מייל העובד" autocomplete="off">
         <input id="nsPhone" type="tel" dir="ltr" placeholder="טלפון (לא חובה, לוואטסאפ)" aria-label="טלפון העובד" autocomplete="off">
-        <input id="nsPass" placeholder="סיסמה (6 תווים לפחות)" required minlength="6" dir="ltr" autocomplete="off" aria-label="סיסמה">
+        <input id="nsPass" placeholder="סיסמה (8 תווים לפחות)" required minlength="8" dir="ltr" autocomplete="off" aria-label="סיסמה">
       </div>
       <span class="muted" style="font-size:.88rem">שם משתמש: אותיות באנגלית, מספרים, נקודה או מקף. מסרו לעובד את שם המשתמש והסיסמה; הוא יוכל להחליף סיסמה בעצמו.</span>
       <div><button class="btn primary" type="submit" id="nsBtn">צור עובד</button></div>
       <div id="nsMsg" class="notice" hidden></div>
     </form></details>
     <div style="display:grid;gap:8px"><h2>אנשי צוות</h2><div id="staffList"></div></div>
+    <details class="panel st-more" id="secPanel"><summary>🔐 אבטחה ופרטיות</summary><div id="secBody" style="display:grid;gap:12px;margin-top:10px"></div></details>
     <details class="panel st-more"><summary>⚙ גיבוי ויומן פעילות</summary><div style="display:grid;gap:16px;margin-top:10px">
     <div><h2>💾 גיבוי נתונים</h2>
       <span class="muted" style="font-size:.9rem">קובץ אקסל אחד עם כל הנתונים: תלמידים, פרטים אישיים, יציאות, הערות, נוכחות לילה והשכמה (90 יום אחרונים), בדיקות חדרים וצוות. מומלץ פעם בשבוע; האתר יזכיר לך.</span>
@@ -1509,6 +1533,7 @@ html.ios #hmHero .hi{display:none}
   </section>
 </div></main>
 
+<div id="lockBg" hidden role="dialog" aria-modal="true" aria-label="נעילת אפליקציה"><div class="lk"><img id="lkLogo" alt=""><h2 id="lkTitle">הזינו קוד נעילה</h2><p id="lkMsg"></p><div class="dots" id="lkDots"><i></i><i></i><i></i><i></i></div><div class="pad" id="lkPad"></div><button type="button" class="lk-l" id="lkAlt"></button></div></div>
 <div id="cpBg" class="cp-bg" hidden><div class="cp" role="dialog" aria-label="חיפוש מהיר"><input id="cpQ" type="search" placeholder="חיפוש תלמיד, חדר או מסך…" autocomplete="off" aria-label="חיפוש מהיר"><div id="cpList" class="cp-list"></div><span class="muted" style="font-size:.78rem">↑↓ לבחירה · Enter לפתיחה · Esc לסגירה</span></div></div>
 <div id="dirBg" class="sheet-bg" hidden>
   <form class="sheet" id="dirForm" role="dialog" aria-modal="true" aria-labelledby="dirT" style="display:grid;gap:12px">
@@ -1613,6 +1638,7 @@ html.ios #hmHero .hi{display:none}
         <label>טלפון התלמיד<input id="pf-phone" type="tel" dir="ltr" autocomplete="off"></label>
         <label>מייל התלמיד<input id="pf-email" type="email" dir="ltr" autocomplete="off"></label>
         <label class="full">כתובת מגורים<input id="pf-address" autocomplete="off"></label>
+        <label class="full">מצב משפחתי של ההורים<select id="pf-fam"><option value="">— לא ידוע —</option><option>נשואים</option><option>גרושים</option><option>פרודים</option><option>הורה יחיד</option><option>אלמן/ה</option><option>אחר</option></select></label>
         <label>שם הורה 1<input id="pf-fatherName" autocomplete="off"></label>
         <label>טלפון הורה 1<input id="pf-fatherPhone" type="tel" dir="ltr" autocomplete="off"></label>
         <label>ת״ז הורה 1<input id="pf-fatherId" inputmode="numeric" dir="ltr" maxlength="12" autocomplete="off"></label>
@@ -1946,7 +1972,7 @@ function renderSheet(){
   renderPraise(s);renderCard(s);renderStuSum(s.id);loadStuSum(s.id);
 }
 /* ---------- student card ---------- */
-const PF=['phone','email','address','fatherName','fatherPhone','motherName','motherPhone','parentEmail','birthDate','idNum','hmo','fatherId','motherId'];
+const PF=['phone','email','address','fatherName','fatherPhone','motherName','motherPhone','parentEmail','birthDate','idNum','hmo','fatherId','motherId','fam'];
 function ageOf(iso){if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||''))return null;const b=new Date(iso+'T12:00'),n=new Date();let a=n.getFullYear()-b.getFullYear();
   if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;return a>=0&&a<120?a:null}
 const fmtDMY=iso=>iso?iso.slice(8)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
@@ -1972,15 +1998,18 @@ function renderCard(s){
   const stc=isOut(s.id)?`<span class="idst out">${atHome(tt)?'בבית':'בחוץ'}</span>`:'<span class="idst">בפנימייה</span>';
   $('shCard').innerHTML=`<div class="idc"><div class="idc-h">${IC.id}<b>תעודת תלמיד</b>${ed?`<button class="pill-b" type="button" data-act="pfEdit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>עריכה</button>`:''}</div>
   <div class="idc-b"><div class="idc-top"><div class="photo idph">${ph===null?'':photoBox(ph,s.name)}</div><div class="idc-nm"><b>${esc(s.name)}</b><span class="idchips">${s.grade?`<i>${esc(gradeLabel(s.grade))}</i>`:''}${s.room?`<i>חדר ${esc(s.room)}</i>`:''}</span>${stc}</div></div>
-  <dl class="idg">${f('מספר ת״ז',p.idNum?`<span dir="ltr">${esc(p.idNum)}</span>`:'')}${f('קופת חולים',esc(p.hmo||''))}${f('תאריך לידה',p.birthDate?fmtDMY(p.birthDate)+(ag!=null?` <span class="sub">(גיל ${ag})</span>`:''):'')}${f('יום הולדת עברי',hb?esc(hbTxt(hb)):'')}
+  <dl class="idg">${f('מספר ת״ז',p.idNum?idMask(p.idNum):'')}${f('קופת חולים',esc(p.hmo||''))}${f('תאריך לידה',p.birthDate?fmtDMY(p.birthDate)+(ag!=null?` <span class="sub">(גיל ${ag})</span>`:''):'')}${f('יום הולדת עברי',hb?esc(hbTxt(hb)):'')}${p.fam?f('מצב משפחתי',esc(p.fam)):''}
   ${f('טלפון נייד',p.phone?`<span dir="ltr">${esc(p.phone)}</span>`:'')}${f('מייל',p.email?mailLink(p.email):'')}${f('כתובת',esc(p.address||''),1)}${busOf(s.id).length?f('הסעה',esc(busOf(s.id).map(l=>l.name+(l.time?' · '+l.time:'')).join(' | ')),1):''}</dl>
   ${waNum(p.phone)||p.email?`<div class="idc-a">${rbTel(p.phone,s.name)}${p.email?`<a class="rb" href="mailto:${esc(p.email)}" title="מייל">${IC.mail}</a>`:''}</div>`:''}
   ${!p.phone&&!p.birthDate&&!p.address?`<p class="muted" style="margin:4px 0 0;font-size:.85rem">עדיין לא הוזנו פרטים אישיים.${ed?' לחצו "עריכה" כדי להוסיף.':''}</p>`:''}</div></div>`;
   const par=(w,n,ph2,id2)=>`<div class="idc"><div class="idc-h">${IC.fam}<b>פרטי ${w}</b></div><div class="idc-b"><div class="idc-nm"><b>${esc(n||'—')}</b></div>
-   <dl class="idg">${f('מספר ת״ז',id2?`<span dir="ltr">${esc(id2)}</span>`:'')}${f('טלפון',ph2?`<span dir="ltr">${esc(ph2)}</span>`:'')}${f('מייל הורים',p.parentEmail?mailLink(p.parentEmail):'')}${f('כתובת',esc(p.address||''),1)}</dl>
+   <dl class="idg">${f('מספר ת״ז',id2?idMask(id2):'')}${f('טלפון',ph2?`<span dir="ltr">${esc(ph2)}</span>`:'')}${f('מייל הורים',p.parentEmail?mailLink(p.parentEmail):'')}${f('כתובת',esc(p.address||''),1)}</dl>
    ${waNum(ph2)||p.parentEmail?`<div class="idc-a">${p.parentEmail?`<a class="rb" href="mailto:${esc(p.parentEmail)}" title="מייל">${IC.mail}</a>`:''}${rbTel(ph2,n||w)}</div>`:''}</div></div>`;
-  $('shFam').innerHTML=par('אבא',p.fatherName,p.fatherPhone,p.fatherId)+par('אמא',p.motherName,p.motherPhone,p.motherId)+(ed?'<div><button class="pill-b" type="button" data-act="pfEdit">עריכת פרטי ההורים</button></div>':'')+waBox(s,p);
+  $('shFam').innerHTML=famBox(p.fam)+par('אבא',p.fatherName,p.fatherPhone,p.fatherId)+par('אמא',p.motherName,p.motherPhone,p.motherId)+(ed?'<div><button class="pill-b" type="button" data-act="pfEdit">עריכת פרטי ההורים</button></div>':'')+waBox(s,p);
 }
+const FAM_SEP=v=>/גרוש|פרוד/.test(v||'');
+function famN(v){v=String(v||'').trim();if(!v)return '';return /גרוש/.test(v)?'גרושים':/פרוד/.test(v)?'פרודים':/נשוא|ביחד/.test(v)?'נשואים':/אלמ/.test(v)?'אלמן/ה':/יחיד/.test(v)?'הורה יחיד':'אחר'}
+function famBox(v){if(!v)return '';const w=FAM_SEP(v);return `<div class="famst${w?' warn':''}"><span>👪 מצב משפחתי: <b>${esc(v)}</b></span>${w?'<small>לשים לב: לבדוק עם מי מתאמים יציאות ולמי שולחים אישורים ועדכונים</small>':''}</div>`}
 function pfOpen(){
   const s=S.students.get(S.sel),p=S.profiles.get(S.sel)||{};
   PF.forEach(k=>$('pf-'+k).value=p[k]||'');{const a=ageOf(p.birthDate);$('pfAge').textContent=a!=null?a:'—'}S.pfPhoto=undefined;
@@ -2234,7 +2263,7 @@ function applyPerms(){
 }
 function renderStaff(){
   if($('bkLast')){const a=bkAge();$('bkLast').textContent=a==null?'עוד לא נעשה גיבוי':a===0?'גיבוי אחרון: היום':'גיבוי אחרון: לפני '+a+' ימים'}
-  if(!S.owner||S.tab!=='staff')return;
+  if(!S.owner||S.tab!=='staff')return;renderSec();
   const nm=s=>s.name||s.username||'';
   const roleSel=(id,cur,act)=>`<select id="${id}" data-sact="${act}" aria-label="תפקיד">${Object.keys(ROLES).map(r=>`<option ${r===cur?'selected':''}>${r}</option>`).join('')}${cur&&!ROLES[cur]?`<option selected>${esc(cur)}</option>`:''}</select>`;
   const st=[...(S.staff||[])].sort((a,b)=>nm(a).localeCompare(nm(b),'he'));
@@ -2359,7 +2388,7 @@ function parseRows(rows){
     motherName:H.findIndex(c=>/שם/.test(c)&&isM(c)),motherPhone:H.findIndex(c=>/(טל|נייד|פלאפון)/.test(c)&&isM(c)),
     birthDate:H.findIndex(c=>/תאריך לידה|^לידה/.test(c)),parentEmail:H.findIndex(c=>/(מייל|אימייל|דוא)/.test(c)&&/הור/.test(c)),address:(i=>i>=0?i:H.findIndex(c=>/כתובת|יישוב|ישוב/.test(c)&&!/מייל|מקום חינוך|בית ספר/.test(c)))(H.findIndex(c=>/^(כתובת|יישוב|ישוב)$/.test(c))),
     email:H.findIndex(c=>/(מייל|אימייל|דוא)/.test(c)&&!/הור|אב|אם/.test(c)),phone:H.findIndex(c=>/(טל|נייד|פלאפון)/.test(c)&&!/הור|אב|אם/.test(c)),
-    idNum:H.findIndex(c=>/ת["״']?ז|תעודת זהות|מספר זהות/.test(c)&&!isF(c)&&!isM(c)),fatherId:H.findIndex(c=>/ת["״']?ז|תעודת זהות|מספר זהות/.test(c)&&isF(c)),motherId:H.findIndex(c=>/ת["״']?ז|תעודת זהות|מספר זהות/.test(c)&&isM(c)),hmo:H.findIndex(c=>/קופ/.test(c))};
+    idNum:H.findIndex(c=>/ת["״']?ז|תעודת זהות|מספר זהות/.test(c)&&!isF(c)&&!isM(c)),fatherId:H.findIndex(c=>/ת["״']?ז|תעודת זהות|מספר זהות/.test(c)&&isF(c)),motherId:H.findIndex(c=>/ת["״']?ז|תעודת זהות|מספר זהות/.test(c)&&isM(c)),hmo:H.findIndex(c=>/קופ/.test(c)),fam:H.findIndex(c=>/מצב משפחתי/.test(c))};
   if(hi<0){full=0;grade=-1;room=-1}
   if(full<0&&first<0&&last<0)full=find(/שם/);
   const existing=new Set([...S.students.values()].map(s=>normName(s.name)));
@@ -2370,7 +2399,7 @@ function parseRows(rows){
     const name=[fn,ln].filter(Boolean).join(' ').replace(/\s+/g,' ');if(!name)continue;
     if(existing.has(normName(name))||seen.has(normName(name))){dup++;continue}seen.add(normName(name));
     const g=grade>=0?normGrade(r[grade]):'';if(!g)noGrade++;
-    const pf={};for(const k in col)if(col[k]>=0&&r[col[k]])pf[k]=r[col[k]];if(pf.birthDate)pf.birthDate=parseBirth(pf.birthDate);
+    const pf={};for(const k in col)if(col[k]>=0&&r[col[k]])pf[k]=r[col[k]];if(pf.birthDate)pf.birthDate=parseBirth(pf.birthDate);if(pf.fam)pf.fam=famN(pf.fam);
     out.push({name,first:fn,last:ln,grade:g,room:room>=0?normRoom(r[room]):'',pf});
   }
   const pfCols=Object.entries(col).filter(([,i])=>i>=0).length;
@@ -2713,6 +2742,10 @@ document.addEventListener('click',async e=>{
     case'agDel':if(armed(b,'בטוח? למחוק')){await agSave(true)}break;
     case'agIcs':agIcs();break;
     case'calAdd':calOpen(null);break;
+    case'lkSet':{$('prefBg').hidden=true;lkShow('set');break}
+    case'lkOff':{if(!armed(b,'לחצו שוב לביטול הקוד'))return;lkClear();renderPrefs();toast('קוד הנעילה בוטל');break}
+    case'idRev':{const sp=document.createElement('span');sp.dir='ltr';sp.textContent=b.dataset.v;b.replaceWith(sp);break}
+    case'secSet':{if(!S.owner)return;const k=b.dataset.k,v=+b.dataset.v;try{await db.doc('settings/security').set({[k]:v,by:S.me,at:Date.now()},{merge:true});toast('הגדרת האבטחה נשמרה')}catch(e){fail(e)}break}
     case'prefs':{menu(false);$('acctPanel').hidden=true;$('prefBg').hidden=false;renderPrefs();break}
     case'prefClose':$('prefBg').hidden=true;break;
     case'appsAll':S.appsAll=!S.appsAll;renderApps();break;
@@ -2778,7 +2811,7 @@ document.addEventListener('click',async e=>{
     case'pfCancel':pfClose();break;
     case'pfNoPhoto':S.pfPhoto='';$('pfPhotoPrev').innerHTML=photoBox('',S.students.get(S.sel)?.name);break;
     case'acct':{const p=$('acctPanel');p.hidden=!p.hidden;b.setAttribute('aria-expanded',!p.hidden);break}
-    case'logout':try{await auth.signOut()}catch{}location.reload();break;
+    case'logout':await secLogout();break;
     case'toggleStaff':{const s=S.staff.find(x=>x.id===id);try{await db.doc('staff/'+id).update({active:s?.active===false});toast(s?.active===false?'הגישה הופעלה':'הגישה הושבתה')}catch(e){fail(e)}break}
     case'removeStaff':if(!armed(b,'בטוח? שם המשתמש לא יהיה זמין שוב'))return;try{await db.doc('staff/'+id).delete();toast('הוסר מהצוות')}catch(e){fail(e)}break;
     case'goMgr':$('liveAlert').hidden=true;$('t-mgr').click();break;
@@ -5241,14 +5274,16 @@ $('lgForm').addEventListener('submit',async e=>{e.preventDefault();
   try{
     if(S.setupMode){const cred=await auth.createUserWithEmailAndPassword(u2e(un),pw);
       await db.doc('config/owner').set({uid:cred.user.uid,name:$('lgFull').value.trim()||un,username:un,createdAt:Date.now()})}
-    else{try{await auth.signInWithEmailAndPassword(u2e(un),pw)}catch(ex){if(pw!==pw.trim()&&/invalid-credential|wrong-password/.test(ex.code||''))await auth.signInWithEmailAndPassword(u2e(un),pw.trim());else throw ex}}
+    else{try{await auth.setPersistence($('lgShared').checked?firebase.auth.Auth.Persistence.SESSION:firebase.auth.Auth.Persistence.LOCAL)}catch(e){}
+      try{localStorage.setItem('pn-lgin-'+u2e(un),String(Date.now()))}catch(e){}
+      try{await auth.signInWithEmailAndPassword(u2e(un),pw)}catch(ex){if(pw!==pw.trim()&&/invalid-credential|wrong-password/.test(ex.code||''))await auth.signInWithEmailAndPassword(u2e(un),pw.trim());else throw ex}}
   }catch(ex){err.textContent=authMsg(ex);err.hidden=false}
   $('lgBtn').disabled=false;
 });
 $('ownForm').addEventListener('submit',async e=>{e.preventDefault();if(!S.owner)return;
   const un=$('owUser').value.trim().toLowerCase(),pw=$('owPass').value,msg=$('owMsg');msg.hidden=true;
   if(!USER_RE.test(un)){msg.textContent='שם משתמש: 3–30 תווים באנגלית, מספרים, נקודה, קו תחתון או מקף';msg.hidden=false;return}
-  if(pw.length<6){msg.textContent='הסיסמה צריכה לפחות 6 תווים';msg.hidden=false;return}
+  if(pw.length<8){msg.textContent='הסיסמה צריכה לפחות 8 תווים';msg.hidden=false;return}
   $('owBtn').disabled=true;
   try{const sec=firebase.apps.find(a=>a.name==='staff-maker')||firebase.initializeApp(FIREBASE_CONFIG,'staff-maker');
     const sa=sec.auth();await sa.setPersistence(firebase.auth.Auth.Persistence.NONE);
@@ -5263,7 +5298,7 @@ $('pwForm').addEventListener('submit',async e=>{e.preventDefault();const u=auth.
 $('newStaff').addEventListener('submit',async e=>{e.preventDefault();if(!S.owner)return;
   const name=$('nsName').value.trim(),un=$('nsUser').value.trim().toLowerCase(),pw=$('nsPass').value,role=$('nsRole').value,msg=$('nsMsg');msg.hidden=true;
   if(!USER_RE.test(un)){msg.textContent='שם משתמש: 3–30 תווים באנגלית, מספרים, נקודה, קו תחתון או מקף';msg.hidden=false;return}
-  if(pw.length<6){msg.textContent='הסיסמה צריכה לפחות 6 תווים';msg.hidden=false;return}
+  if(pw.length<8){msg.textContent='הסיסמה צריכה לפחות 8 תווים';msg.hidden=false;return}
   $('nsBtn').disabled=true;
   try{
     // a second Firebase instance creates the account without signing the manager out
@@ -5293,6 +5328,7 @@ function subscribeAll(){
   S.subs.push(db.collection('moves').orderBy('at','desc').limit(300).onSnapshot(snap=>{S.moves=snap.docs.map(d=>({id:d.id,...d.data()}));resolveNames(S.moves);renderAll()},onErr));
   S.subs.push(db.doc('schedule/week').onSnapshot(d=>{S.sched=d.exists?d.data():null;renderSched();renderHome()},onErr));
   S.subs.push(db.doc('settings/roster').onSnapshot(d=>{S.roster=d.exists?d.data():{};renderRoster();renderHome();if(S.tab==='count')renderCount();if(S.tab==='morn')renderMorn();if(S.tab==='lights')renderLights()},()=>{}));
+  S.subs.push(db.doc('settings/security').onSnapshot(d=>{S.sec={...SEC_DEF,...(d.exists?d.data():{})};secApply();if(S.tab==='staff')renderSec()},()=>{}));
   S.subs.push(db.doc('settings/board').onSnapshot(d=>{S.board=d.exists?(d.data().items||[]):[];renderHome()},()=>{}));
   if(has('out')||has('count')||S.mgr)S.subs.push(db.collection('lateinc').orderBy('at','desc').limit(300).onSnapshot(q=>{S.lateinc=q.docs.map(d=>({id:d.id,...d.data()}));renderFu();if(S.sel)renderShX()},()=>{}));
   if(has('notes')||has('personal')||S.mgr)S.subs.push(db.collection('pcontact').orderBy('at','desc').limit(500).onSnapshot(q=>{S.pc=q.docs.map(d=>({id:d.id,...d.data()}));renderFu();if(S.sel)renderShX()},()=>{}));
@@ -5338,6 +5374,7 @@ function recompute(){
   applyPerms();
   const key=JSON.stringify([S.owner,S.perm]);
   if(key!==S.permKey){S.permKey=key;subscribeAll()}
+  setTimeout(secApply,0);
 }
 function enterApp(u){
   $('login').hidden=true;S.me=u.uid;S.loadAt=Date.now();S.ownerKnown=false;S.selfKnown=false;
@@ -5387,6 +5424,7 @@ function renderPrefs(){const el=$('prefBody');if(!el||$('prefBg').hidden)return;
   el.innerHTML=row('✨ סגנון עיצוב','"מודרני": כותרות גדולות, פסים שקופים, סרגל תחתון צף ורשימות מקובצות',seg('style',[['classic','קלאסי'],['ios','מודרני (חדש)']]))
    +row('🎬 אנימציית פתיחה','מסך פתיחה קצר עם הלוגו כשפותחים את האפליקציה (הקשה מדלגת)',seg('splash',[['1','מופעלת'],['0','כבויה']]))
    +row('🙈 מסכים שמוצגים לי בתפריט','לחצו על מסך כדי להסתיר אותו מהתפריט ומהמסך הראשי (הוא לא נמחק, ואפשר להחזיר בכל רגע). מסכים שלא נפתחו אצלך אף פעם מסומנים ב-•',`<div class="hide-sw">${DGRP.flatMap(g=>g[2]).filter(t=>t!=='home'&&tabOk(t)).map(t=>{const h=(o.hide||[]).includes(t),U=(()=>{try{return JSON.parse(localStorage.getItem('pn-use-'+S.me)||'{}')}catch{return {}}})();return `<button type="button" data-act="pfHide" data-v="${t}" aria-pressed="${!h}">${h?'🚫 ':'✓ '}${esc($('t-'+t).querySelector('.lbl')?.textContent||t)}${U[t]?'':' •'}</button>`}).join('')}</div>`)
+   +row('🔒 קוד נעילה',lkHas()?'✓ מוגדר. האפליקציה ננעלת אחרי '+(S.sec?.mins||5)+' דקות בלי שימוש'+(S.sec?.lock?' (חובה לפי הגדרת המנהל)':''):'קוד בן 4 ספרות שיידרש כשחוזרים לאפליקציה. מגן על פרטי התלמידים אם הטלפון נשאר פתוח',`<div class="row" style="gap:6px"><button class="btn small" type="button" data-act="lkSet">${lkHas()?'החלפת קוד':'הגדרת קוד'}</button>${lkHas()&&!S.sec?.lock?'<button class="btn small" type="button" data-act="lkOff">ביטול הקוד</button>':''}</div>`)
    +row('🎨 צבע האפליקציה','',`<div class="acc-sw" role="group">${ACC.map(([k,l,c])=>`<button type="button" data-act="pfSet" data-k="acc" data-v="${k}" aria-pressed="${o.acc===k}" title="${l}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>`)
    +row('🌓 מראה','',seg('theme',[['auto','אוטומטי (לפי הטלפון)'],['light','☀️ תמיד בהיר'],['dark','🌙 תמיד כהה']]))
    +row('🔦 מצב סיור לילה','מסך עמום וחם שלא מסנוור בחדרים – משעת כיבוי האורות עד 06:00',seg('night',[['auto','אוטומטי'],['off','כבוי'],['on','תמיד']]))
@@ -5415,6 +5453,60 @@ function renderBnav(){const n=$('bnav');
   n.hidden=!S.access||tabs.length<2;document.body.classList.toggle('has-bnav',!n.hidden);if(n.hidden)return;
   const ico=t=>$('t-'+t).querySelector('svg').outerHTML.replace('class="ni"','');const lbl={home:'בית',count:'ערב',morn:'השכמה',out:'יציאות'};
   n.innerHTML=tabs.map(t=>`<button type="button" data-act="go" data-to="${t}" ${S.tab===t?'aria-current="page"':''}>${ico(t)}<span>${lbl[t]}</span></button>`).join('')+`<button type="button" data-act="menuOpen">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'}<span>עוד</span></button>`}
+/* ---------- security: app lock, session age, masked IDs ---------- */
+const SEC_DEF={lock:1,mins:5,days:30,mask:1};S.sec={...SEC_DEF};
+function idMask(v){v=String(v||'');if(S.sec?.mask===0||v.length<4)return `<span dir="ltr">${esc(v)}</span>`;return `<button type="button" class="idmask" data-act="idRev" data-v="${esc(v)}" title="הקישו להצגה" dir="ltr">•••••${esc(v.slice(-3))}</button>`}
+const lkK=()=>'pn-lk-'+(S.me||'x'),lkAK=()=>'pn-lka-'+(S.me||'x');
+function lkHas(){try{return !!localStorage.getItem(lkK())}catch{return false}}
+function lkClear(){try{localStorage.removeItem(lkK())}catch{}}
+async function lkHash(pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pnimiya|'+S.me+'|'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function lkTouch(){if(!$('lockBg').hidden)return;try{localStorage.setItem(lkAK(),String(Date.now()))}catch{}}
+function lkIdle(){let t=0;try{t=+localStorage.getItem(lkAK())||0}catch{}return Date.now()-t}
+const LK={mode:'',pin:'',first:'',tries:0};
+function lkShow(mode){LK.mode=mode;LK.pin='';LK.first='';const L=$('lockBg');
+  const src=document.querySelector('.lg-logo')?.src;if(src&&$('lkLogo').src!==src)$('lkLogo').src=src;
+  $('lkTitle').textContent=mode==='set'?'בחרו קוד נעילה (4 ספרות)':'שלום '+((S.myName||'').split(' ')[0]||'')+', הזינו קוד';
+  $('lkMsg').className='';$('lkMsg').textContent=mode==='set'?(S.sec?.lock&&!lkHas()?'מנהל הפנימייה ביקש שכל איש צוות יגדיר קוד, כדי להגן על הפרטים האישיים של התלמידים':'הקוד נשמר רק במכשיר הזה'):'האפליקציה ננעלה כדי להגן על פרטי התלמידים';
+  $('lkAlt').textContent=mode==='set'?(S.sec?.lock&&!lkHas()?'יציאה מהחשבון':'ביטול'):'שכחתי את הקוד – כניסה עם סיסמה';
+  lkDots();L.hidden=false;document.body.style.overflow='hidden'}
+function lkHide(){$('lockBg').hidden=true;document.body.style.overflow='';try{sessionStorage.setItem('pn-unl','1')}catch{}lkTouch()}
+function lkDots(){[...$('lkDots').children].forEach((d,i)=>d.classList.toggle('on',i<LK.pin.length))}
+function lkErr(m){$('lkMsg').textContent=m;$('lkMsg').className='err';const d=$('lkDots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');LK.pin='';setTimeout(lkDots,250)}
+async function lkKey(k){if(k==='del'){LK.pin=LK.pin.slice(0,-1);lkDots();return}if(LK.pin.length>=4)return;LK.pin+=k;lkDots();if(LK.pin.length<4)return;
+  const pin=LK.pin;await new Promise(r=>setTimeout(r,120));
+  if(LK.mode==='set'){
+    if(!LK.first){if(/^(\d)\1{3}$/.test(pin)||pin==='1234'||pin==='4321'){lkErr('קוד קל מדי לניחוש. בחרו קוד אחר');return}LK.first=pin;LK.pin='';$('lkTitle').textContent='הזינו את הקוד שוב לאישור';$('lkMsg').className='';$('lkMsg').textContent='';lkDots();return}
+    if(pin!==LK.first){LK.first='';$('lkTitle').textContent='בחרו קוד נעילה (4 ספרות)';lkErr('הקודים לא תואמים. נסו שוב');return}
+    try{localStorage.setItem(lkK(),await lkHash(pin))}catch{}lkHide();toast('קוד הנעילה נשמר');renderPrefs();return}
+  let ok=false;try{ok=localStorage.getItem(lkK())===await lkHash(pin)}catch{}
+  if(ok){LK.tries=0;try{localStorage.removeItem('pn-lkt-'+S.me)}catch{}lkHide();return}
+  let n=0;try{n=(+localStorage.getItem('pn-lkt-'+S.me)||0)+1;localStorage.setItem('pn-lkt-'+S.me,String(n))}catch{}
+  if(n>=5){try{localStorage.removeItem('pn-lkt-'+S.me)}catch{}lkClear();$('lkMsg').textContent='5 ניסיונות שגויים – מתנתקים לביטחון';$('lkMsg').className='err';setTimeout(()=>secLogout(),1200);return}
+  lkErr('קוד שגוי · נשארו '+(5-n)+' ניסיונות')}
+function lkInit(){const P=$('lkPad');P.innerHTML=['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k?`<button type="button" data-k="${k}"${k==='del'?' class="ghost" aria-label="מחיקה"':''}>${k==='del'?'⌫':k}</button>`:'<span></span>').join('');
+  P.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)lkKey(b.dataset.k)});
+  document.addEventListener('keydown',e=>{if($('lockBg').hidden)return;if(/^\d$/.test(e.key))lkKey(e.key);else if(e.key==='Backspace')lkKey('del');else if(e.key==='Escape'&&LK.mode==='set'&&!(S.sec?.lock&&!lkHas()))lkHide()});
+  $('lkAlt').addEventListener('click',()=>{if(LK.mode==='set'&&!(S.sec?.lock&&!lkHas())){lkHide();return}secLogout()});
+  ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{const t=Date.now();if(t-(LK.last||0)>15000){LK.last=t;lkTouch()}},{passive:true}));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){lkTouch();return}secApply()})}
+// decides, on entry and on return to the app, whether to lock / ask for a code / end an old session
+function secApply(){if(!S.access||!S.me||PA||FIXQ||HR)return;const sec=S.sec||SEC_DEF;
+  if(sec.days>0){const u=auth.currentUser,k='pn-lgin-'+(u?.email||'');let t=0;try{t=+localStorage.getItem(k)||0;if(!t){t=Date.now();localStorage.setItem(k,String(t))}}catch{}
+    if(Date.now()-t>sec.days*864e5){try{localStorage.removeItem(k)}catch{}toast('עברו '+sec.days+' ימים מהכניסה האחרונה עם סיסמה. יש להיכנס מחדש');setTimeout(()=>secLogout(),1500);return}}
+  if(!$('lockBg').hidden)return;
+  if(!lkHas()){if(sec.lock)lkShow('set');return}
+  const idle=lkIdle(),fresh=(()=>{try{return !sessionStorage.getItem('pn-unl')}catch{return true}})();
+  if(idle>(sec.mins||5)*60000||(fresh&&idle>60000))lkShow('unlock')}
+async function secLogout(){try{await auth.signOut()}catch{}try{await db.terminate();await db.clearPersistence()}catch(e){}
+  try{sessionStorage.removeItem('pn-unl')}catch{}location.reload()}
+function renderSec(){const el=$('secBody');if(!el||!S.owner)return;const c=S.sec||SEC_DEF;
+  const seg=(k,opts)=>`<div class="pf-seg" role="group">${opts.map(([v,l])=>`<button type="button" data-act="secSet" data-k="${k}" data-v="${v}" aria-pressed="${+c[k]===+v}">${l}</button>`).join('')}</div>`;
+  const row=(t,sub,h)=>`<div class="pf-row"><b>${t}</b>${sub?`<span class="muted">${sub}</span>`:''}${h}</div>`;
+  el.innerHTML=row('🔒 קוד נעילה לכל הצוות','כשמופעל, כל איש צוות חייב להגדיר קוד בן 4 ספרות בטלפון שלו, והאפליקציה ננעלת כשלא משתמשים בה',seg('lock',[[1,'חובה'],[0,'רשות']]))
+   +row('⏱ נעילה אחרי','כמה זמן בלי שימוש עד שנדרש שוב הקוד',seg('mins',[[1,'דקה'],[5,'5 דקות'],[15,'רבע שעה'],[60,'שעה']]))
+   +row('🔑 כניסה מחדש עם סיסמה','כל כמה זמן לבקש שוב שם משתמש וסיסמה, גם אם הטלפון לא התנתק',seg('days',[[7,'שבוע'],[30,'חודש'],[90,'3 חודשים'],[0,'אף פעם']]))
+   +row('🪪 הסתרת מספרי ת״ז','מספרי תעודת זהות מוצגים חלקית (•••••123), ונחשפים רק בהקשה',seg('mask',[[1,'מוסתר'],[0,'גלוי']]))
+   +`<span class="muted" style="font-size:.85rem">עוד שכבות הגנה שכבר פועלות: כל עובד נכנס עם שם משתמש וסיסמה משלו, רואה רק את מה שהרשאות שלו מאפשרות, והכול נרשם ביומן הפעילות. כשעובד עוזב – השביתו אותו ברשימת הצוות והגישה שלו נחסמת מיד. ביציאה מהחשבון נמחקים מהמכשיר גם הנתונים השמורים לעבודה בלי אינטרנט.</span>`}
 const PA=(()=>{try{return new URLSearchParams(location.search).get('pa')}catch{return null}})();
 function start(){
   if(PA||FIXQ||HR)document.body.classList.add('pa-mode');
@@ -5423,7 +5515,7 @@ function start(){
    if(/Android/i.test(navigator.userAgent)&&!inApp)document.querySelectorAll('.apk-dl').forEach(a=>a.hidden=false)}
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   checkUpdate();setInterval(()=>{if(!document.hidden)checkUpdate()},5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
-  addEyes();
+  addEyes();lkInit();
   $('nightDate').value=S.night;$('mornDate').value=S.mornDate;
   try{const g=localStorage.getItem('pn-grade');if(g&&(GRADES.includes(g)||g==='-'))S.grade=g}catch{}
   applyPerms();
