@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-12-14-94";
+const APP_VERSION = "2026-12-14-95";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -884,6 +884,7 @@ html.ios #hmHero .hi{display:none}
 #lockBg{position:fixed;inset:0;z-index:100000;background:#F3F6FA;display:grid;place-items:center;padding:20px;color:#16222A}
 html[data-theme=dark] #lockBg{background:#0F1720;color:#E8EEF5}
 #lockBg[hidden]{display:none}
+#lockBg [hidden]{display:none!important}
 #lockBg .lk{width:100%;max-width:330px;display:grid;justify-items:center;gap:12px;text-align:center}
 #lockBg .lk img{width:84px;height:84px;object-fit:contain}
 #lockBg .lk h2{margin:0;font-size:1.2rem}
@@ -899,6 +900,8 @@ html[data-theme=dark] #lockBg{background:#0F1720;color:#E8EEF5}
 #lockBg .pad button.ghost{border:none;background:none;font-size:.95rem}
 #lockBg .lk-l{background:none;border:none;color:#0E5DB4;font-size:.9rem;cursor:pointer;text-decoration:underline;padding:6px}
 @keyframes lkShake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.lk-bio{width:100%;max-width:300px}
+.lk-offer{display:grid;gap:10px;width:100%;max-width:300px}
 .idmask{background:none;border:1px dashed var(--line);border-radius:8px;padding:1px 8px;font:inherit;color:inherit;cursor:pointer}
 </style>
 </head>
@@ -1037,6 +1040,7 @@ html[data-theme=dark] #lockBg{background:#0F1720;color:#E8EEF5}
       <input id="lgFull" placeholder="השם שלך" autocomplete="name" aria-label="השם שלך" hidden>
       <input id="lgUser" placeholder="שם משתמש" autocomplete="username" autocapitalize="none" spellcheck="false" required dir="ltr" aria-label="שם משתמש">
       <input id="lgPass" type="password" placeholder="סיסמה" autocomplete="current-password" required dir="ltr" aria-label="סיסמה">
+      <label class="muted" style="display:flex;gap:8px;align-items:center;font-size:.9rem"><input type="checkbox" id="lgSave" checked> לשמור את הסיסמה במכשיר הזה</label>
       <label class="muted" style="display:flex;gap:8px;align-items:center;font-size:.9rem"><input type="checkbox" id="lgShared"> מכשיר משותף או זר – לא לשמור את הכניסה</label>
       <button class="btn primary" type="submit" id="lgBtn">כניסה</button>
       <div id="lgErr" class="notice" hidden></div>
@@ -1533,7 +1537,7 @@ html[data-theme=dark] #lockBg{background:#0F1720;color:#E8EEF5}
   </section>
 </div></main>
 
-<div id="lockBg" hidden role="dialog" aria-modal="true" aria-label="נעילת אפליקציה"><div class="lk"><img id="lkLogo" alt=""><h2 id="lkTitle">הזינו קוד נעילה</h2><p id="lkMsg"></p><div class="dots" id="lkDots"><i></i><i></i><i></i><i></i></div><div class="pad" id="lkPad"></div><button type="button" class="lk-l" id="lkAlt"></button></div></div>
+<div id="lockBg" hidden role="dialog" aria-modal="true" aria-label="נעילת אפליקציה"><div class="lk"><img id="lkLogo" alt=""><h2 id="lkTitle">הזינו קוד נעילה</h2><p id="lkMsg"></p><div class="dots" id="lkDots"><i></i><i></i><i></i><i></i></div><div class="pad" id="lkPad"></div><button type="button" class="btn primary lk-bio" id="lkBio" hidden>🖐 פתיחה בטביעת אצבע / זיהוי פנים</button><div id="lkOffer" class="lk-offer" hidden><button type="button" class="btn primary" id="lkOfYes">כן, להפעיל</button><button type="button" class="btn" id="lkOfNo">לא עכשיו</button></div><button type="button" class="lk-l" id="lkAlt"></button></div></div>
 <div id="cpBg" class="cp-bg" hidden><div class="cp" role="dialog" aria-label="חיפוש מהיר"><input id="cpQ" type="search" placeholder="חיפוש תלמיד, חדר או מסך…" autocomplete="off" aria-label="חיפוש מהיר"><div id="cpList" class="cp-list"></div><span class="muted" style="font-size:.78rem">↑↓ לבחירה · Enter לפתיחה · Esc לסגירה</span></div></div>
 <div id="dirBg" class="sheet-bg" hidden>
   <form class="sheet" id="dirForm" role="dialog" aria-modal="true" aria-labelledby="dirT" style="display:grid;gap:12px">
@@ -2742,11 +2746,13 @@ document.addEventListener('click',async e=>{
     case'agDel':if(armed(b,'בטוח? למחוק')){await agSave(true)}break;
     case'agIcs':agIcs();break;
     case'calAdd':calOpen(null);break;
+    case'bioOn':{const ok=await bioEnroll();toast(ok?'✓ מעכשיו אפשר לפתוח בטביעת אצבע או בזיהוי פנים':'לא הצלחתי להפעיל במכשיר הזה');renderPrefs();break}
+    case'bioOff':{bioClear();toast('הפתיחה בטביעת אצבע כובתה');renderPrefs();break}
     case'lkSet':{$('prefBg').hidden=true;lkShow('set');break}
     case'lkOff':{if(!armed(b,'לחצו שוב לביטול הקוד'))return;lkClear();renderPrefs();toast('קוד הנעילה בוטל');break}
     case'idRev':{const sp=document.createElement('span');sp.dir='ltr';sp.textContent=b.dataset.v;b.replaceWith(sp);break}
     case'secSet':{if(!S.owner)return;const k=b.dataset.k,v=+b.dataset.v;try{await db.doc('settings/security').set({[k]:v,by:S.me,at:Date.now()},{merge:true});toast('הגדרת האבטחה נשמרה')}catch(e){fail(e)}break}
-    case'prefs':{menu(false);$('acctPanel').hidden=true;$('prefBg').hidden=false;renderPrefs();break}
+    case'prefs':{menu(false);$('acctPanel').hidden=true;$('prefBg').hidden=false;renderPrefs();bioAvail().then(renderPrefs);break}
     case'prefClose':$('prefBg').hidden=true;break;
     case'appsAll':S.appsAll=!S.appsAll;renderApps();break;
     case'pfHide':{const o=pfGet(),h=new Set(o.hide||[]);h.has(b.dataset.v)?h.delete(b.dataset.v):h.add(b.dataset.v);pfSet('hide',[...h]);try{renderApps()}catch(e){}break}
@@ -5266,6 +5272,8 @@ async function showLogin(){
   $('lgPass').autocomplete=S.setupMode?'new-password':'current-password';
   $('lgBtn').textContent=S.setupMode?'צור חשבון מנהל':'כניסה';
   $('login').hidden=false;$('acctBtn').hidden=true;
+  $('lgShared').onchange=()=>{if($('lgShared').checked)$('lgSave').checked=false};
+  if(!S.setupMode&&window.PasswordCredential&&!$('lgUser').value){try{const c=await navigator.credentials.get({password:true,mediation:'optional'});if(c&&c.password){$('lgUser').value=c.id;$('lgPass').value=c.password}}catch(e){}}
 }
 $('lgForm').addEventListener('submit',async e=>{e.preventDefault();
   const un=$('lgUser').value.trim().toLowerCase(),pw=$('lgPass').value,err=$('lgErr');err.hidden=true;
@@ -5276,7 +5284,8 @@ $('lgForm').addEventListener('submit',async e=>{e.preventDefault();
       await db.doc('config/owner').set({uid:cred.user.uid,name:$('lgFull').value.trim()||un,username:un,createdAt:Date.now()})}
     else{try{await auth.setPersistence($('lgShared').checked?firebase.auth.Auth.Persistence.SESSION:firebase.auth.Auth.Persistence.LOCAL)}catch(e){}
       try{localStorage.setItem('pn-lgin-'+u2e(un),String(Date.now()))}catch(e){}
-      try{await auth.signInWithEmailAndPassword(u2e(un),pw)}catch(ex){if(pw!==pw.trim()&&/invalid-credential|wrong-password/.test(ex.code||''))await auth.signInWithEmailAndPassword(u2e(un),pw.trim());else throw ex}}
+      try{await auth.signInWithEmailAndPassword(u2e(un),pw)}catch(ex){if(pw!==pw.trim()&&/invalid-credential|wrong-password/.test(ex.code||''))await auth.signInWithEmailAndPassword(u2e(un),pw.trim());else throw ex}
+      if(!$('lgShared').checked&&$('lgSave').checked&&window.PasswordCredential){try{await navigator.credentials.store(new PasswordCredential({id:un,password:pw,name:un}))}catch(e){}}}
   }catch(ex){err.textContent=authMsg(ex);err.hidden=false}
   $('lgBtn').disabled=false;
 });
@@ -5424,7 +5433,7 @@ function renderPrefs(){const el=$('prefBody');if(!el||$('prefBg').hidden)return;
   el.innerHTML=row('✨ סגנון עיצוב','"מודרני": כותרות גדולות, פסים שקופים, סרגל תחתון צף ורשימות מקובצות',seg('style',[['classic','קלאסי'],['ios','מודרני (חדש)']]))
    +row('🎬 אנימציית פתיחה','מסך פתיחה קצר עם הלוגו כשפותחים את האפליקציה (הקשה מדלגת)',seg('splash',[['1','מופעלת'],['0','כבויה']]))
    +row('🙈 מסכים שמוצגים לי בתפריט','לחצו על מסך כדי להסתיר אותו מהתפריט ומהמסך הראשי (הוא לא נמחק, ואפשר להחזיר בכל רגע). מסכים שלא נפתחו אצלך אף פעם מסומנים ב-•',`<div class="hide-sw">${DGRP.flatMap(g=>g[2]).filter(t=>t!=='home'&&tabOk(t)).map(t=>{const h=(o.hide||[]).includes(t),U=(()=>{try{return JSON.parse(localStorage.getItem('pn-use-'+S.me)||'{}')}catch{return {}}})();return `<button type="button" data-act="pfHide" data-v="${t}" aria-pressed="${!h}">${h?'🚫 ':'✓ '}${esc($('t-'+t).querySelector('.lbl')?.textContent||t)}${U[t]?'':' •'}</button>`}).join('')}</div>`)
-   +row('🔒 קוד נעילה',lkHas()?'✓ מוגדר. האפליקציה ננעלת אחרי '+(S.sec?.mins||5)+' דקות בלי שימוש'+(S.sec?.lock?' (חובה לפי הגדרת המנהל)':''):'קוד בן 4 ספרות שיידרש כשחוזרים לאפליקציה. מגן על פרטי התלמידים אם הטלפון נשאר פתוח',`<div class="row" style="gap:6px"><button class="btn small" type="button" data-act="lkSet">${lkHas()?'החלפת קוד':'הגדרת קוד'}</button>${lkHas()&&!S.sec?.lock?'<button class="btn small" type="button" data-act="lkOff">ביטול הקוד</button>':''}</div>`)
+   +row('🔒 קוד נעילה',lkHas()?'✓ מוגדר. האפליקציה ננעלת אחרי '+(S.sec?.mins||5)+' דקות בלי שימוש'+(S.sec?.lock?' (חובה לפי הגדרת המנהל)':''):'קוד בן 4 ספרות שיידרש כשחוזרים לאפליקציה. מגן על פרטי התלמידים אם הטלפון נשאר פתוח',`<div class="row" style="gap:6px"><button class="btn small" type="button" data-act="lkSet">${lkHas()?'החלפת קוד':'הגדרת קוד'}</button>${lkHas()&&!S.sec?.lock?'<button class="btn small" type="button" data-act="lkOff">ביטול הקוד</button>':''}${lkHas()&&BIO_AV?(bioHas()?'<button class="btn small" type="button" data-act="bioOff">🖐 כיבוי טביעת אצבע</button>':'<button class="btn small" type="button" data-act="bioOn">🖐 פתיחה בטביעת אצבע / פנים</button>'):''}</div>`)
    +row('🎨 צבע האפליקציה','',`<div class="acc-sw" role="group">${ACC.map(([k,l,c])=>`<button type="button" data-act="pfSet" data-k="acc" data-v="${k}" aria-pressed="${o.acc===k}" title="${l}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>`)
    +row('🌓 מראה','',seg('theme',[['auto','אוטומטי (לפי הטלפון)'],['light','☀️ תמיד בהיר'],['dark','🌙 תמיד כהה']]))
    +row('🔦 מצב סיור לילה','מסך עמום וחם שלא מסנוור בחדרים – משעת כיבוי האורות עד 06:00',seg('night',[['auto','אוטומטי'],['off','כבוי'],['on','תמיד']]))
@@ -5458,26 +5467,44 @@ const SEC_DEF={lock:1,mins:5,days:30,mask:1};S.sec={...SEC_DEF};
 function idMask(v){v=String(v||'');if(S.sec?.mask===0||v.length<4)return `<span dir="ltr">${esc(v)}</span>`;return `<button type="button" class="idmask" data-act="idRev" data-v="${esc(v)}" title="הקישו להצגה" dir="ltr">•••••${esc(v.slice(-3))}</button>`}
 const lkK=()=>'pn-lk-'+(S.me||'x'),lkAK=()=>'pn-lka-'+(S.me||'x');
 function lkHas(){try{return !!localStorage.getItem(lkK())}catch{return false}}
-function lkClear(){try{localStorage.removeItem(lkK())}catch{}}
+function lkClear(){try{localStorage.removeItem(lkK());localStorage.removeItem('pn-bio-'+(S.me||'x'))}catch{}}
 async function lkHash(pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pnimiya|'+S.me+'|'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function lkTouch(){if(!$('lockBg').hidden)return;try{localStorage.setItem(lkAK(),String(Date.now()))}catch{}}
 function lkIdle(){let t=0;try{t=+localStorage.getItem(lkAK())||0}catch{}return Date.now()-t}
 const LK={mode:'',pin:'',first:'',tries:0};
+/* fingerprint / face unlock (WebAuthn platform authenticator, verified on the device; the PIN stays as a fallback) */
+const bioK=()=>'pn-bio-'+(S.me||'x');
+function bioHas(){try{return !!localStorage.getItem(bioK())}catch{return false}}
+let BIO_AV=null;async function bioAvail(){if(BIO_AV!=null)return BIO_AV;try{BIO_AV=!!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch{BIO_AV=false}return BIO_AV}
+const b64u=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function bioEnroll(){try{const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'פנימיית דעת תבונות'},
+    user:{id:new TextEncoder().encode(S.me),name:S.myName||'staff',displayName:S.myName||'צוות'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});
+  if(!c)return false;localStorage.setItem(bioK(),b64u(c.rawId));return true}catch(e){console.warn(e);return false}}
+async function bioCheck(){try{const a=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:ub64(localStorage.getItem(bioK())),transports:['internal']}],userVerification:'required',timeout:60000}});
+  const ad=new Uint8Array(a.response.authenticatorData);return !!(ad[32]&4)}catch(e){console.warn(e);return false}}
+function bioClear(){try{localStorage.removeItem(bioK())}catch{}}
+async function lkBioTry(){const b=$('lkBio');b.disabled=true;const ok=await bioCheck();b.disabled=false;if(ok){LK.tries=0;try{localStorage.removeItem('pn-lkt-'+S.me)}catch{}lkHide()}else{$('lkMsg').textContent='לא זוהה. אפשר לנסות שוב או להקיש את הקוד';$('lkMsg').className='err'}}
+async function lkOffer(){$('lkPad').hidden=true;$('lkDots').hidden=true;$('lkAlt').hidden=true;$('lkBio').hidden=true;$('lkOffer').hidden=false;
+  $('lkTitle').textContent='לפתוח גם בטביעת אצבע או בזיהוי פנים?';$('lkMsg').className='';$('lkMsg').textContent='במקום להקיש את הקוד בכל פעם. הקוד נשאר כגיבוי';LK.mode='offer'}
 function lkShow(mode){LK.mode=mode;LK.pin='';LK.first='';const L=$('lockBg');
   const src=document.querySelector('.lg-logo')?.src;if(src&&$('lkLogo').src!==src)$('lkLogo').src=src;
   $('lkTitle').textContent=mode==='set'?'בחרו קוד נעילה (4 ספרות)':'שלום '+((S.myName||'').split(' ')[0]||'')+', הזינו קוד';
   $('lkMsg').className='';$('lkMsg').textContent=mode==='set'?(S.sec?.lock&&!lkHas()?'מנהל הפנימייה ביקש שכל איש צוות יגדיר קוד, כדי להגן על הפרטים האישיים של התלמידים':'הקוד נשמר רק במכשיר הזה'):'האפליקציה ננעלה כדי להגן על פרטי התלמידים';
   $('lkAlt').textContent=mode==='set'?(S.sec?.lock&&!lkHas()?'יציאה מהחשבון':'ביטול'):'שכחתי את הקוד – כניסה עם סיסמה';
-  lkDots();L.hidden=false;document.body.style.overflow='hidden'}
+  $('lkPad').hidden=false;$('lkDots').hidden=false;$('lkAlt').hidden=false;$('lkOffer').hidden=true;$('lkBio').hidden=true;
+  lkDots();L.hidden=false;document.body.style.overflow='hidden';
+  if(mode==='unlock'&&bioHas())bioAvail().then(av=>{if(!av||LK.mode!=='unlock')return;$('lkBio').hidden=false;if(!document.hidden)lkBioTry()})}
 function lkHide(){$('lockBg').hidden=true;document.body.style.overflow='';try{sessionStorage.setItem('pn-unl','1')}catch{}lkTouch()}
 function lkDots(){[...$('lkDots').children].forEach((d,i)=>d.classList.toggle('on',i<LK.pin.length))}
 function lkErr(m){$('lkMsg').textContent=m;$('lkMsg').className='err';const d=$('lkDots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');LK.pin='';setTimeout(lkDots,250)}
-async function lkKey(k){if(k==='del'){LK.pin=LK.pin.slice(0,-1);lkDots();return}if(LK.pin.length>=4)return;LK.pin+=k;lkDots();if(LK.pin.length<4)return;
+async function lkKey(k){if(LK.mode==='offer')return;if(k==='del'){LK.pin=LK.pin.slice(0,-1);lkDots();return}if(LK.pin.length>=4)return;LK.pin+=k;lkDots();if(LK.pin.length<4)return;
   const pin=LK.pin;await new Promise(r=>setTimeout(r,120));
   if(LK.mode==='set'){
     if(!LK.first){if(/^(\d)\1{3}$/.test(pin)||pin==='1234'||pin==='4321'){lkErr('קוד קל מדי לניחוש. בחרו קוד אחר');return}LK.first=pin;LK.pin='';$('lkTitle').textContent='הזינו את הקוד שוב לאישור';$('lkMsg').className='';$('lkMsg').textContent='';lkDots();return}
     if(pin!==LK.first){LK.first='';$('lkTitle').textContent='בחרו קוד נעילה (4 ספרות)';lkErr('הקודים לא תואמים. נסו שוב');return}
-    try{localStorage.setItem(lkK(),await lkHash(pin))}catch{}lkHide();toast('קוד הנעילה נשמר');renderPrefs();return}
+    try{localStorage.setItem(lkK(),await lkHash(pin))}catch{}if(!bioHas()&&await bioAvail()){toast('קוד הנעילה נשמר');lkOffer();return}lkHide();toast('קוד הנעילה נשמר');renderPrefs();return}
   let ok=false;try{ok=localStorage.getItem(lkK())===await lkHash(pin)}catch{}
   if(ok){LK.tries=0;try{localStorage.removeItem('pn-lkt-'+S.me)}catch{}lkHide();return}
   let n=0;try{n=(+localStorage.getItem('pn-lkt-'+S.me)||0)+1;localStorage.setItem('pn-lkt-'+S.me,String(n))}catch{}
@@ -5485,6 +5512,9 @@ async function lkKey(k){if(k==='del'){LK.pin=LK.pin.slice(0,-1);lkDots();return}
   lkErr('קוד שגוי · נשארו '+(5-n)+' ניסיונות')}
 function lkInit(){const P=$('lkPad');P.innerHTML=['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k?`<button type="button" data-k="${k}"${k==='del'?' class="ghost" aria-label="מחיקה"':''}>${k==='del'?'⌫':k}</button>`:'<span></span>').join('');
   P.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)lkKey(b.dataset.k)});
+  $('lkBio').addEventListener('click',lkBioTry);
+  $('lkOfYes').addEventListener('click',async()=>{const ok=await bioEnroll();lkHide();toast(ok?'✓ מעכשיו אפשר לפתוח בטביעת אצבע או בזיהוי פנים':'לא הצלחתי להפעיל. אפשר לנסות שוב ב"ההגדרות שלי"');renderPrefs()});
+  $('lkOfNo').addEventListener('click',()=>{lkHide();renderPrefs()});
   document.addEventListener('keydown',e=>{if($('lockBg').hidden)return;if(/^\d$/.test(e.key))lkKey(e.key);else if(e.key==='Backspace')lkKey('del');else if(e.key==='Escape'&&LK.mode==='set'&&!(S.sec?.lock&&!lkHas()))lkHide()});
   $('lkAlt').addEventListener('click',()=>{if(LK.mode==='set'&&!(S.sec?.lock&&!lkHas())){lkHide();return}secLogout()});
   ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{const t=Date.now();if(t-(LK.last||0)>15000){LK.last=t;lkTouch()}},{passive:true}));
