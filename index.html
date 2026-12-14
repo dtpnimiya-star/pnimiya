@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-12-14-91";
+const APP_VERSION = "2026-12-14-92";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -3340,24 +3340,37 @@ function vcfMatch(name){const k=vcfName(name),w=k.split(' ').filter(Boolean).sor
   m=st.filter(s=>vcfName(s.name).split(' ').filter(Boolean).sort().join(' ')===w);if(m.length===1)return m[0].id;
   const fl=k.split(' ');if(fl.length>=2){m=st.filter(s=>{const x=vcfName(s.name).split(' ');return x[0]===fl[0]&&x[x.length-1]===fl[fl.length-1]||x[0]===fl[fl.length-1]&&x[x.length-1]===fl[0]});if(m.length===1)return m[0].id}
   return ''}
+/* "הדס יברוב אמא של יונתן" / "אמא של יוסף ספודק" / "אמא מיכאל לוי" / "ציפי שוורץ אמא של אלי ואורי" */
+function vcfRole(raw){const m=String(raw).match(/^(.*?)[\s\-–]*(אמא|אבא)(?:\s+של)?\s+(.+)$/);if(!m)return null;
+  const par=m[1].trim(),ks=m[3].trim(),two=ks.match(/^(\S+)\s+ו(\S+)$/);return {role:m[2]==='אמא'?'m':'f',par,kids:two?[two[1],two[2]]:[ks]}}
+function vcfKid(kid,par){let sid=vcfMatch(kid);if(sid)return sid;const st=[...S.students.values()].filter(s=>!s.left),k=vcfName(kid),tk=k.split(' ');
+  if(tk.length===1){let m=st.filter(s=>vcfName(s.name).split(' ')[0]===k);const ln=vcfName(par).split(' ').filter(Boolean).pop();
+    if(m.length>1&&ln)m=m.filter(s=>vcfName(s.name).split(' ').pop()===ln);if(m.length===1)return m[0].id;
+    if(!m.length&&ln){const x=vcfMatch(k+' '+ln);if(x)return x;const y=st.filter(s=>vcfName(s.name).split(' ').pop()===ln);if(y.length===1)return y[0].id}}
+  return ''}
+const VCF_F={s:['phone','טלפון התלמיד'],m:['motherPhone','טלפון אמא'],f:['fatherPhone','טלפון אבא']};
+const vcfCur=v=>v.sid?vcfTel((S.phb?.get(v.sid)||{})[VCF_F[v.role][0]]):'';
 async function vcfLoad(f){if(!f)return;let txt='';try{txt=await f.text()}catch{toast('לא הצלחתי לקרוא את הקובץ');return}
   const C=vcfParse(txt);if(!C.length){toast('לא נמצאו אנשי קשר עם מספר טלפון בקובץ');return}
-  S.phbAt=0;await phbLoad();const P=S.phb||new Map();
-  S.vcf=C.map(c=>{const sid=vcfMatch(c.raw),cur=sid?vcfTel(P.get(sid)?.phone):'';return{...c,name:vcfName(c.raw),sid,cur,on:!!sid&&cur!==c.tel}});renderVcf()}
+  S.phbAt=0;await phbLoad();const R=[];
+  C.forEach(c=>{const r=vcfRole(c.raw);if(r)r.kids.forEach(k=>R.push({...c,role:r.role,par:r.par,kid:k,sid:vcfKid(k,r.par)}));else R.push({...c,role:'s',par:'',kid:'',sid:vcfMatch(c.raw)})});
+  R.forEach(v=>{v.cur=vcfCur(v);v.on=!!v.sid&&v.cur!==v.tel});S.vcf=R;renderVcf()}
 function renderVcf(){const el=$('vcfP');if(!S.vcf){el.hidden=true;return}el.hidden=false;
   const st=allSorted().filter(s=>!s.left),opt=sid=>`<option value="">— לא לייבא —</option>`+st.map(s=>`<option value="${s.id}"${s.id===sid?' selected':''}>${esc(s.name)}${s.grade?' · '+esc(s.grade):''}</option>`).join('');
-  const V=S.vcf,ok=V.filter(v=>v.sid).length,on=V.filter(v=>v.on&&v.sid).length;
-  el.innerHTML=`<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><h2 style="margin:0">📥 ייבוא טלפוני תלמידים</h2><button class="btn small ghost" type="button" data-act="vcfX">✕ סגירה</button></div>
-  <p class="muted" style="margin:6px 0">${V.length} אנשי קשר בקובץ · ${ok} זוהו אוטומטית לפי השם. בדקו את ההתאמה, תקנו ידנית אם צריך, וסמנו מה לשמור. המספר יישמר בשדה "טלפון" בכרטיס התלמיד ויופיע באלפון.</p>
-  <div style="overflow-x:auto"><table class="vcf-t"><tbody>${V.map((v,i)=>`<tr class="${v.sid?'':'no'}"><td><input type="checkbox" data-vcf-on="${i}"${v.on&&v.sid?' checked':''}${v.sid?'':' disabled'}></td><td>${esc(v.raw)}<div class="muted" style="font-size:.8rem;direction:ltr;text-align:right">${esc(v.tel)}</div></td><td><select data-vcf-s="${i}">${opt(v.sid)}</select>${v.sid&&v.cur&&v.cur!==v.tel?`<div style="font-size:.78rem;color:var(--warn,#B7791F)">יחליף מספר קיים: <span dir="ltr">${esc(v.cur)}</span></div>`:v.sid&&v.cur===v.tel?'<div class="muted" style="font-size:.78rem">✓ המספר כבר קיים בכרטיס</div>':''}</td></tr>`).join('')}</tbody></table></div>
+  const V=S.vcf,ok=V.filter(v=>v.sid).length,on=V.filter(v=>v.on&&v.sid).length,pr=V.filter(v=>v.role!=='s').length;
+  el.innerHTML=`<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><h2 style="margin:0">📥 ייבוא טלפונים מאנשי קשר</h2><button class="btn small ghost" type="button" data-act="vcfX">✕ סגירה</button></div>
+  <p class="muted" style="margin:6px 0">${V.length} שורות · ${ok} זוהו אוטומטית.${pr?` אנשי קשר בשם כמו "אמא של יונתן" נשמרים כטלפון של ההורה.`:''} בדקו את ההתאמה, תקנו ידנית אם צריך, וסמנו מה לשמור.</p>
+  <div style="overflow-x:auto"><table class="vcf-t"><tbody>${V.map((v,i)=>`<tr class="${v.sid?'':'no'}"><td><input type="checkbox" data-vcf-on="${i}"${v.on&&v.sid?' checked':''}${v.sid?'':' disabled'}></td><td>${esc(v.raw)}<div class="muted" style="font-size:.8rem"><span dir="ltr">${esc(v.tel)}</span> · <select data-vcf-r="${i}" style="width:auto;padding:1px 4px;font-size:.78rem">${Object.entries(VCF_F).map(([k,[,l]])=>`<option value="${k}"${v.role===k?' selected':''}>${l}</option>`).join('')}</select></div></td><td><select data-vcf-s="${i}">${opt(v.sid)}</select>${v.sid&&v.cur&&v.cur!==v.tel?`<div style="font-size:.78rem;color:var(--warn,#B7791F)">יחליף מספר קיים: <span dir="ltr">${esc(v.cur)}</span></div>`:v.sid&&v.cur===v.tel?'<div class="muted" style="font-size:.78rem">✓ המספר כבר קיים בכרטיס</div>':''}${v.role!=='s'&&v.par&&v.sid&&!(S.phb?.get(v.sid)||{})[v.role==='m'?'motherName':'fatherName']?`<div class="muted" style="font-size:.78rem">גם השם "${esc(v.par)}" יישמר</div>`:''}</td></tr>`).join('')}</tbody></table></div>
   <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" type="button" data-act="vcfSave"${on?'':' disabled'}>💾 שמירת ${on} מספרים בכרטיסי התלמידים</button></div>`}
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='vcfIn'){vcfLoad(t.files[0]);return}
   if(!S.vcf)return;if(t.dataset.vcfOn!=null){S.vcf[+t.dataset.vcfOn].on=t.checked;renderVcf()}
-  else if(t.dataset.vcfS!=null){const v=S.vcf[+t.dataset.vcfS];v.sid=t.value;v.cur=v.sid?vcfTel(S.phb?.get(v.sid)?.phone):'';v.on=!!v.sid&&v.cur!==v.tel;renderVcf()}});
+  else if(t.dataset.vcfS!=null||t.dataset.vcfR!=null){const v=S.vcf[+(t.dataset.vcfS??t.dataset.vcfR)];if(t.dataset.vcfS!=null)v.sid=t.value;else v.role=t.value;v.cur=vcfCur(v);v.on=!!v.sid&&v.cur!==v.tel;renderVcf()}});
 async function vcfSave(b){const V=(S.vcf||[]).filter(v=>v.on&&v.sid);if(!V.length)return;
-  const seen=new Set();for(const v of V){if(seen.has(v.sid)){toast('אותו תלמיד נבחר פעמיים: '+stuName(v.sid));return}seen.add(v.sid)}
+  const seen=new Set();for(const v of V){const k=v.sid+v.role;if(seen.has(k)){toast(`${VCF_F[v.role][1]} נבחר פעמיים עבור ${stuName(v.sid)}`);return}seen.add(k)}
   b.disabled=true;let n=0;
-  for(const v of V){const old=S.phb?.get(v.sid)||S.profiles?.get(v.sid)||{},d={};PF.forEach(k=>d[k]=old[k]||'');d.phone=v.tel;d.updatedAt=Date.now();d.by=S.me;d.byName=S.myName;
+  for(const v of V){const old=S.phb?.get(v.sid)||S.profiles?.get(v.sid)||{},d={};PF.forEach(k=>d[k]=old[k]||'');d[VCF_F[v.role][0]]=v.tel;
+    if(v.role!=='s'&&v.par){const nk=v.role==='m'?'motherName':'fatherName';if(!d[nk])d[nk]=v.par}
+    d.updatedAt=Date.now();d.by=S.me;d.byName=S.myName;
     try{await db.doc('profiles/'+v.sid).set(d);S.phb?.set(v.sid,d);n++}catch(e){fail(e);break}}
   S.vcf=null;$('vcfP').hidden=true;toast(`נשמרו ${n} מספרי טלפון בכרטיסי התלמידים`);renderPhb()}
 async function phbLoad(){if(S.phbLd)return;if(S.phb&&Date.now()-S.phbAt<10*6e4)return;S.phbLd=1;try{const q=await db.collection('profiles').get();S.phb=new Map(q.docs.map(d=>[d.id,d.data()]));S.phbAt=Date.now()}catch(e){fail(e)}S.phbLd=0;renderPhb()}
