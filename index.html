@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-12-14-95";
+const APP_VERSION = "2026-12-15-96";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -2552,7 +2552,7 @@ document.addEventListener('click',async e=>{
     case'insClear':{if(!armed(b,'לאפס את הבדיקה?'))return;const r=b.dataset.room;try{await OW(db.doc('inspections/'+S.insWeek+'_'+r).delete());S.ins.delete(r);renderIns();toast('הבדיקה של חדר '+r+' אופסה')}catch(e){fail(e)}break}
     case'backup':await doBackup(b);break;
     case'auditLoad':loadAudit();break;
-    case'notifOn':{try{const r=await Notification.requestPermission();if(r==='granted'){toast('ההתראות הופעלו');notify('ההתראות פועלות','מעכשיו תקבלו כאן התראות מהפנימייה','test-'+Date.now())}else toast('ההתראות לא אושרו בדפדפן')}catch{}renderNotifBtn();break}
+    case'notifOn':{try{const r=await Notification.requestPermission();if(r==='granted'){toast('ההתראות הופעלו');pushSync(true);notify('ההתראות פועלות','מעכשיו תקבלו כאן התראות מהפנימייה','test-'+Date.now())}else toast('ההתראות לא אושרו בדפדפן')}catch{}renderNotifBtn();break}
     case'seCancel':$('seForm').hidden=true;break;
     case'absLen':setAbsLen(b.dataset.d);absDaysTxt();break;
     case'nnClose':closeNN();break;
@@ -2746,6 +2746,7 @@ document.addEventListener('click',async e=>{
     case'agDel':if(armed(b,'בטוח? למחוק')){await agSave(true)}break;
     case'agIcs':agIcs();break;
     case'calAdd':calOpen(null);break;
+    case'pushTest':{try{await pushSync(true);await db.collection('pushq').add({to:S.me,title:'🔔 בדיקת התראות',body:'מעולה! ההתראות מהפנימייה מגיעות גם כשהאפליקציה סגורה',at:Date.now()});toast('נשלחה בקשה. ההתראה תגיע תוך כמה דקות – אפשר לסגור את האפליקציה')}catch(e){fail(e)}break}
     case'bioOn':{const ok=await bioEnroll();toast(ok?'✓ מעכשיו אפשר לפתוח בטביעת אצבע או בזיהוי פנים':'לא הצלחתי להפעיל במכשיר הזה');renderPrefs();break}
     case'bioOff':{bioClear();toast('הפתיחה בטביעת אצבע כובתה');renderPrefs();break}
     case'lkSet':{$('prefBg').hidden=true;lkShow('set');break}
@@ -3084,8 +3085,8 @@ document.addEventListener('change',e=>{if(e.target.id==='audBy'){S.audF.by=e.tar
 /* ---------- phone notifications ---------- */
 const canNotify=()=>'Notification' in window;
 function renderNotifBtn(){const el=$('hmNotif');if(!el)return;
-  if(!canNotify()||Notification.permission==='granted'||!(S.mgr||has('out')||has('maint'))){el.innerHTML='';return}
-  el.innerHTML=Notification.permission==='denied'?'':`<div class="calnote" style="display:flex;gap:10px;align-items:center;justify-content:space-between"><span>🔔 ${has('maint')&&!S.mgr&&!has('out')?'קבלו התראה בטלפון על כל תקלה חדשה שמדווחת':'קבלו התראה בטלפון על הערת התנהגות חמורה, על תלמיד שלא חזר בזמן ועל תקלות חדשות'}</span><button class="btn small primary" type="button" data-act="notifOn">הפעל התראות</button></div>`}
+  if(!canNotify()||Notification.permission==='granted'||!S.access){el.innerHTML='';return}
+  el.innerHTML=Notification.permission==='denied'?'':`<div class="calnote" style="display:flex;gap:10px;align-items:center;justify-content:space-between"><span>🔔 ${has('maint')&&!S.mgr&&!has('out')?'קבלו התראה בטלפון על כל תקלה חדשה שמדווחת':'קבלו התראה בטלפון – גם כשהאפליקציה סגורה – על תלמיד שלא חזר בזמן, הערות חמורות ותקלות'}</span><button class="btn small primary" type="button" data-act="notifOn">הפעל התראות</button></div>`}
 async function notify(title,body,tag){if(!canNotify()||Notification.permission!=='granted')return;
   try{let k='pn-ntf-'+tag;if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch{}
   const opt={body,tag,icon:'icon-192.png',badge:'icon-192.png',lang:'he',dir:'rtl'};
@@ -5337,6 +5338,7 @@ function subscribeAll(){
   S.subs.push(db.collection('moves').orderBy('at','desc').limit(300).onSnapshot(snap=>{S.moves=snap.docs.map(d=>({id:d.id,...d.data()}));resolveNames(S.moves);renderAll()},onErr));
   S.subs.push(db.doc('schedule/week').onSnapshot(d=>{S.sched=d.exists?d.data():null;renderSched();renderHome()},onErr));
   S.subs.push(db.doc('settings/roster').onSnapshot(d=>{S.roster=d.exists?d.data():{};renderRoster();renderHome();if(S.tab==='count')renderCount();if(S.tab==='morn')renderMorn();if(S.tab==='lights')renderLights()},()=>{}));
+  S.subs.push(db.doc('settings/push').onSnapshot(d=>{const x=d.exists?d.data():{};S.push=x;pushSync();if(S.tab==='staff')renderSec()},()=>{}));
   S.subs.push(db.doc('settings/security').onSnapshot(d=>{S.sec={...SEC_DEF,...(d.exists?d.data():{})};secApply();if(S.tab==='staff')renderSec()},()=>{}));
   S.subs.push(db.doc('settings/board').onSnapshot(d=>{S.board=d.exists?(d.data().items||[]):[];renderHome()},()=>{}));
   if(has('out')||has('count')||S.mgr)S.subs.push(db.collection('lateinc').orderBy('at','desc').limit(300).onSnapshot(q=>{S.lateinc=q.docs.map(d=>({id:d.id,...d.data()}));renderFu();if(S.sel)renderShX()},()=>{}));
@@ -5433,6 +5435,7 @@ function renderPrefs(){const el=$('prefBody');if(!el||$('prefBg').hidden)return;
   el.innerHTML=row('✨ סגנון עיצוב','"מודרני": כותרות גדולות, פסים שקופים, סרגל תחתון צף ורשימות מקובצות',seg('style',[['classic','קלאסי'],['ios','מודרני (חדש)']]))
    +row('🎬 אנימציית פתיחה','מסך פתיחה קצר עם הלוגו כשפותחים את האפליקציה (הקשה מדלגת)',seg('splash',[['1','מופעלת'],['0','כבויה']]))
    +row('🙈 מסכים שמוצגים לי בתפריט','לחצו על מסך כדי להסתיר אותו מהתפריט ומהמסך הראשי (הוא לא נמחק, ואפשר להחזיר בכל רגע). מסכים שלא נפתחו אצלך אף פעם מסומנים ב-•',`<div class="hide-sw">${DGRP.flatMap(g=>g[2]).filter(t=>t!=='home'&&tabOk(t)).map(t=>{const h=(o.hide||[]).includes(t),U=(()=>{try{return JSON.parse(localStorage.getItem('pn-use-'+S.me)||'{}')}catch{return {}}})();return `<button type="button" data-act="pfHide" data-v="${t}" aria-pressed="${!h}">${h?'🚫 ':'✓ '}${esc($('t-'+t).querySelector('.lbl')?.textContent||t)}${U[t]?'':' •'}</button>`}).join('')}</div>`)
+   +row('🔔 התראות בטלפון',pushState(),`<div class="row" style="gap:6px">${pushOk()&&Notification.permission==='default'?'<button class="btn small primary" type="button" data-act="notifOn">הפעלה</button>':''}${pushOk()&&Notification.permission==='granted'&&S.push?.pub?'<button class="btn small" type="button" data-act="pushTest">שליחת התראת בדיקה</button>':''}</div>`)
    +row('🔒 קוד נעילה',lkHas()?'✓ מוגדר. האפליקציה ננעלת אחרי '+(S.sec?.mins||5)+' דקות בלי שימוש'+(S.sec?.lock?' (חובה לפי הגדרת המנהל)':''):'קוד בן 4 ספרות שיידרש כשחוזרים לאפליקציה. מגן על פרטי התלמידים אם הטלפון נשאר פתוח',`<div class="row" style="gap:6px"><button class="btn small" type="button" data-act="lkSet">${lkHas()?'החלפת קוד':'הגדרת קוד'}</button>${lkHas()&&!S.sec?.lock?'<button class="btn small" type="button" data-act="lkOff">ביטול הקוד</button>':''}${lkHas()&&BIO_AV?(bioHas()?'<button class="btn small" type="button" data-act="bioOff">🖐 כיבוי טביעת אצבע</button>':'<button class="btn small" type="button" data-act="bioOn">🖐 פתיחה בטביעת אצבע / פנים</button>'):''}</div>`)
    +row('🎨 צבע האפליקציה','',`<div class="acc-sw" role="group">${ACC.map(([k,l,c])=>`<button type="button" data-act="pfSet" data-k="acc" data-v="${k}" aria-pressed="${o.acc===k}" title="${l}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>`)
    +row('🌓 מראה','',seg('theme',[['auto','אוטומטי (לפי הטלפון)'],['light','☀️ תמיד בהיר'],['dark','🌙 תמיד כהה']]))
@@ -5462,8 +5465,25 @@ function renderBnav(){const n=$('bnav');
   n.hidden=!S.access||tabs.length<2;document.body.classList.toggle('has-bnav',!n.hidden);if(n.hidden)return;
   const ico=t=>$('t-'+t).querySelector('svg').outerHTML.replace('class="ni"','');const lbl={home:'בית',count:'ערב',morn:'השכמה',out:'יציאות'};
   n.innerHTML=tabs.map(t=>`<button type="button" data-act="go" data-to="${t}" ${S.tab===t?'aria-current="page"':''}>${ico(t)}<span>${lbl[t]}</span></button>`).join('')+`<button type="button" data-act="menuOpen">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'}<span>עוד</span></button>`}
+/* ---------- background alerts (Web Push, sent by the scheduled GitHub job push/late.js) ---------- */
+S.push={};
+const pushOk=()=>'PushManager' in window&&'serviceWorker' in navigator&&canNotify();
+async function shaHex(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function pushSub(){if(!pushOk())return null;const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
+async function pushSync(force){try{if(!S.access||!S.me||!pushOk()||Notification.permission!=='granted')return;const pub=S.push?.pub;if(!pub)return;
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(sub&&localStorage.getItem('pn-pushk')!==pub){try{await sub.unsubscribe()}catch{}sub=null}
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(pub)});
+  localStorage.setItem('pn-pushk',pub);const j=sub.toJSON(),id=(await shaHex(j.endpoint)).slice(0,40),k='pn-pushd-'+S.me+'-'+id;
+  if(!force&&Date.now()-(+localStorage.getItem(k)||0)<3*864e5)return;
+  await db.doc('pushsubs/'+id).set({uid:S.me,name:S.myName||'',sub:{endpoint:j.endpoint,keys:{p256dh:j.keys.p256dh,auth:j.keys.auth}},ua:navigator.userAgent.slice(0,120),at:Date.now()});
+  localStorage.setItem(k,String(Date.now()))}catch(e){console.warn('push',e)}}
+async function pushOff(){try{const sub=await pushSub();if(!sub)return;const id=(await shaHex(sub.endpoint)).slice(0,40);try{await db.doc('pushsubs/'+id).delete()}catch{}await sub.unsubscribe()}catch(e){}}
+function pushState(){if(!pushOk())return 'המכשיר הזה לא תומך בהתראות רקע';if(Notification.permission==='denied')return 'ההתראות חסומות בהגדרות הטלפון לאפליקציה הזו';
+  if(Notification.permission!=='granted')return 'כבויות – הקישו "הפעלה"';if(!S.push?.pub)return 'ממתין להפעלת השרת';return '✓ פעילות במכשיר הזה'}
+const agoMin=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'עכשיו':m<60?'לפני '+m+' דק׳':m<1440?'לפני '+Math.round(m/60)+' שע׳':'לפני '+Math.round(m/1440)+' ימים'};
 /* ---------- security: app lock, session age, masked IDs ---------- */
-const SEC_DEF={lock:1,mins:5,days:30,mask:1};S.sec={...SEC_DEF};
+const SEC_DEF={lock:1,mins:5,days:30,mask:1,lateGrace:0};S.sec={...SEC_DEF};
 function idMask(v){v=String(v||'');if(S.sec?.mask===0||v.length<4)return `<span dir="ltr">${esc(v)}</span>`;return `<button type="button" class="idmask" data-act="idRev" data-v="${esc(v)}" title="הקישו להצגה" dir="ltr">•••••${esc(v.slice(-3))}</button>`}
 const lkK=()=>'pn-lk-'+(S.me||'x'),lkAK=()=>'pn-lka-'+(S.me||'x');
 function lkHas(){try{return !!localStorage.getItem(lkK())}catch{return false}}
@@ -5527,7 +5547,7 @@ function secApply(){if(!S.access||!S.me||PA||FIXQ||HR)return;const sec=S.sec||SE
   if(!lkHas()){if(sec.lock)lkShow('set');return}
   const idle=lkIdle(),fresh=(()=>{try{return !sessionStorage.getItem('pn-unl')}catch{return true}})();
   if(idle>(sec.mins||5)*60000||(fresh&&idle>60000))lkShow('unlock')}
-async function secLogout(){try{await auth.signOut()}catch{}try{await db.terminate();await db.clearPersistence()}catch(e){}
+async function secLogout(){try{await pushOff()}catch{}try{await auth.signOut()}catch{}try{await db.terminate();await db.clearPersistence()}catch(e){}
   try{sessionStorage.removeItem('pn-unl')}catch{}location.reload()}
 function renderSec(){const el=$('secBody');if(!el||!S.owner)return;const c=S.sec||SEC_DEF;
   const seg=(k,opts)=>`<div class="pf-seg" role="group">${opts.map(([v,l])=>`<button type="button" data-act="secSet" data-k="${k}" data-v="${v}" aria-pressed="${+c[k]===+v}">${l}</button>`).join('')}</div>`;
@@ -5535,6 +5555,7 @@ function renderSec(){const el=$('secBody');if(!el||!S.owner)return;const c=S.sec
   el.innerHTML=row('🔒 קוד נעילה לכל הצוות','כשמופעל, כל איש צוות חייב להגדיר קוד בן 4 ספרות בטלפון שלו, והאפליקציה ננעלת כשלא משתמשים בה',seg('lock',[[1,'חובה'],[0,'רשות']]))
    +row('⏱ נעילה אחרי','כמה זמן בלי שימוש עד שנדרש שוב הקוד',seg('mins',[[1,'דקה'],[5,'5 דקות'],[15,'רבע שעה'],[60,'שעה']]))
    +row('🔑 כניסה מחדש עם סיסמה','כל כמה זמן לבקש שוב שם משתמש וסיסמה, גם אם הטלפון לא התנתק',seg('days',[[7,'שבוע'],[30,'חודש'],[90,'3 חודשים'],[0,'אף פעם']]))
+   +row('🔔 התראה כשתלמיד לא חוזר בזמן','נשלחת גם כשהאפליקציה סגורה: למי שהוציא את התלמיד, לתורנים במשמרת ולהנהלה. אם עדיין לא חזר – תזכורת כל חצי שעה (עד 3 פעמים). '+(S.push?.lastRun?`השרת בדק לאחרונה ${agoMin(S.push.lastRun)} · ${S.push.devices||0} מכשירים רשומים`:'השרת עדיין לא הופעל'),seg('lateGrace',[[0,'מיד'],[10,'אחרי 10 ד׳'],[20,'אחרי 20 ד׳'],[30,'אחרי 30 ד׳']]))
    +row('🪪 הסתרת מספרי ת״ז','מספרי תעודת זהות מוצגים חלקית (•••••123), ונחשפים רק בהקשה',seg('mask',[[1,'מוסתר'],[0,'גלוי']]))
    +`<span class="muted" style="font-size:.85rem">עוד שכבות הגנה שכבר פועלות: כל עובד נכנס עם שם משתמש וסיסמה משלו, רואה רק את מה שהרשאות שלו מאפשרות, והכול נרשם ביומן הפעילות. כשעובד עוזב – השביתו אותו ברשימת הצוות והגישה שלו נחסמת מיד. ביציאה מהחשבון נמחקים מהמכשיר גם הנתונים השמורים לעבודה בלי אינטרנט.</span>`}
 const PA=(()=>{try{return new URLSearchParams(location.search).get('pa')}catch{return null}})();
