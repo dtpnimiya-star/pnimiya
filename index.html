@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-12-15-96";
+const APP_VERSION = "2026-12-15-97";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -878,6 +878,21 @@ html.ios #hmHero .hi{display:none}
 .rg-c b{position:relative;font-size:1.2rem;font-variant-numeric:tabular-nums}.rg-c b small{font-size:.65rem}
 .rg.ok .rg-p{stroke:var(--ok)}.rg.warn .rg-p{stroke:var(--warn)}.rg.bad .rg-p{stroke:var(--bad)}.rg.bad b{color:var(--bad)}.rg.warn b{color:var(--warn)}
 .sh-tabs{gap:6px;padding:8px 2px}.sh-tabs button{border:0!important;background:color-mix(in srgb,var(--accent) 7%,var(--surface))!important;color:var(--ink)!important;font-weight:600}.sh-tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 22%,var(--surface))!important;color:var(--accent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
+.lp-bg{position:fixed;inset:0;z-index:9000;background:rgba(10,20,30,.55);display:grid;place-items:center;padding:16px}
+.lp-bg[hidden]{display:none}
+.lp{width:100%;max-width:440px;max-height:88vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#16222A);border-radius:18px;border-top:7px solid var(--bad,#C0392B);padding:16px 16px 14px;display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:lpIn .28s ease-out}
+@keyframes lpIn{from{transform:translateY(24px) scale(.96);opacity:0}}
+.lp-h{display:flex;align-items:center;gap:10px}
+.lp-h .ic{font-size:1.9rem;animation:lpRing 1.2s ease-in-out 2}
+@keyframes lpRing{0%,100%{transform:rotate(0)}20%{transform:rotate(-18deg)}40%{transform:rotate(16deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(6deg)}}
+.lp-h h2{margin:0;font-size:1.15rem;color:var(--bad,#C0392B)}
+.lp-it{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:6px;background:var(--bad-bg,#FDEDEC)}
+.lp-it.hd{background:var(--soft,#F3F6FA)}
+.lp-nm{font-size:1.2rem;font-weight:700}
+.lp-late{color:var(--bad,#C0392B);font-weight:700}
+.lp-sub{font-size:.88rem;opacity:.85}
+.lp-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.lp-act .btn,.lp-act a.btn{text-decoration:none}
 .famst{display:grid;gap:3px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--card,#fff)}
 .famst.warn{border-color:#E3B341;background:#FFF8E6;color:#5A4300}
 .famst small{font-size:.82rem;opacity:.85}
@@ -1537,6 +1552,7 @@ html[data-theme=dark] #lockBg{background:#0F1720;color:#E8EEF5}
   </section>
 </div></main>
 
+<div id="latePop" class="lp-bg" hidden role="alertdialog" aria-modal="true" aria-labelledby="lpT"><div class="lp"><div class="lp-h"><span class="ic" aria-hidden="true">⏰</span><h2 id="lpT"></h2></div><div id="lpList" style="display:grid;gap:10px"></div><button class="btn" type="button" data-act="lpSeen">ראיתי – להזכיר לי שוב בעוד חצי שעה</button></div></div>
 <div id="lockBg" hidden role="dialog" aria-modal="true" aria-label="נעילת אפליקציה"><div class="lk"><img id="lkLogo" alt=""><h2 id="lkTitle">הזינו קוד נעילה</h2><p id="lkMsg"></p><div class="dots" id="lkDots"><i></i><i></i><i></i><i></i></div><div class="pad" id="lkPad"></div><button type="button" class="btn primary lk-bio" id="lkBio" hidden>🖐 פתיחה בטביעת אצבע / זיהוי פנים</button><div id="lkOffer" class="lk-offer" hidden><button type="button" class="btn primary" id="lkOfYes">כן, להפעיל</button><button type="button" class="btn" id="lkOfNo">לא עכשיו</button></div><button type="button" class="lk-l" id="lkAlt"></button></div></div>
 <div id="cpBg" class="cp-bg" hidden><div class="cp" role="dialog" aria-label="חיפוש מהיר"><input id="cpQ" type="search" placeholder="חיפוש תלמיד, חדר או מסך…" autocomplete="off" aria-label="חיפוש מהיר"><div id="cpList" class="cp-list"></div><span class="muted" style="font-size:.78rem">↑↓ לבחירה · Enter לפתיחה · Esc לסגירה</span></div></div>
 <div id="dirBg" class="sheet-bg" hidden>
@@ -2241,7 +2257,7 @@ function has(p){if(p==='any')return true;if(p==='owner')return !!S.owner;if(p===
 function menu(open){if(open&&document.body.classList.contains('desk'))return;S.menuOpen=open;const d=$('drawer');d.classList.toggle('open',open);d.setAttribute('aria-hidden',String(!open));$('drawerBg').hidden=!open;
   $('menuBtn').setAttribute('aria-expanded',String(open));document.body.style.overflow=open?'hidden':'';
   if(open){($('drawer').querySelector('[aria-selected="true"]:not([hidden])')||$('drawer').querySelector('.drawer-list button:not([hidden])'))?.focus()}else $('menuBtn').focus({preventScroll:true})}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.menuOpen)menu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.menuOpen)menu(false);if(e.key==='Escape'&&!$('latePop').hidden){lateList().filter(lateMine).forEach(x=>lateSnooze(x,30*6e4));$('latePop').hidden=true}});
 function applyPerms(){
   const ok=S.permReady&&(S.owner||PERMS.some(([k])=>has(k)));S.access=ok;if(ok&&!S.goDone){S.goDone=1;pfApply();try{const u=new URL(location.href),g0=u.searchParams.get('go'),ps=pfGet().start,g=g0||(ps&&ps!=='home'?ps:null);if(g&&/^[a-z]+$/.test(g)){if(g0){u.searchParams.delete('go');history.replaceState(null,'',u.pathname+u.search+u.hash)}setTimeout(()=>{const b=$('t-'+g);if(b&&!b.hidden)b.click()},500)}}catch(e){}}$('menuBtn').hidden=!ok;$('cpBtn').hidden=!ok;deskNav();setTimeout(()=>{navMerge();dgrpSync()},0);if(!ok&&S.menuOpen)menu(false);$('drawerUser').textContent=S.myName||'';if(!$('drawerLogo').src)$('drawerLogo').src=document.querySelector('.lg-logo').src;
   document.querySelectorAll('[data-perm]').forEach(el=>el.hidden=!ok||!has(el.dataset.perm));
@@ -2746,6 +2762,11 @@ document.addEventListener('click',async e=>{
     case'agDel':if(armed(b,'בטוח? למחוק')){await agSave(true)}break;
     case'agIcs':agIcs();break;
     case'calAdd':calOpen(null);break;
+    case'lpSeen':{lateList().filter(lateMine).forEach(x=>lateSnooze(x,30*6e4));$('latePop').hidden=true;break}
+    case'lpBack':{const id=b.dataset.id;$('latePop').hidden=true;const x=lateList().find(y=>y.s.id===id);if(x)lateSnooze(x,5*6e4);await goBack(id);break}
+    case'lpMine':{const id=b.dataset.id,x=lateList().find(y=>y.s.id===id);if(!x)break;lateSnooze(x,30*6e4);
+      try{await db.doc('status/'+id).update({hd:{u:S.me,n:S.myName||'',at:Date.now()}});toast('סומן שאתה מטפל – שאר הצוות יראו את זה')}catch(e){toast('סומן אצלך. (אין לך הרשאה לעדכן את שאר הצוות)')}
+      if(!lateList().filter(lateMine).some(y=>!(y.t.hd&&y.t.hd.u!==S.me)&&!lateSnoozed(y)&&y.s.id!==id))$('latePop').hidden=true;else lateCheck();break}
     case'pushTest':{try{await pushSync(true);await db.collection('pushq').add({to:S.me,title:'🔔 בדיקת התראות',body:'מעולה! ההתראות מהפנימייה מגיעות גם כשהאפליקציה סגורה',at:Date.now()});toast('נשלחה בקשה. ההתראה תגיע תוך כמה דקות – אפשר לסגור את האפליקציה')}catch(e){fail(e)}break}
     case'bioOn':{const ok=await bioEnroll();toast(ok?'✓ מעכשיו אפשר לפתוח בטביעת אצבע או בזיהוי פנים':'לא הצלחתי להפעיל במכשיר הזה');renderPrefs();break}
     case'bioOff':{bioClear();toast('הפתיחה בטביעת אצבע כובתה');renderPrefs();break}
@@ -5331,7 +5352,7 @@ function subscribeAll(){
   unsubAll();S.unMt=S.unLn=S.unShab=S.unHr=S.unGst=null;if(!S.access)return;setTimeout(()=>{subMt();if(has('learn'))subLn();subCl();subPa();subHr();subGst()},0);
   const timer=setTimeout(()=>{if(!S.ready){S.ready=true;sys('לא ניתן להתחבר לנתונים כרגע. ייתכן שמה שמוצג אינו מעודכן.');renderAll()}},10000);
   S.subs.push(db.collection('students').onSnapshot({includeMetadataChanges:true},snap=>{S.students=new SMap(snap.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(!snap.metadata.fromCache){S.ready=true;clearTimeout(timer);sys('')}renderAll()},e=>{clearTimeout(timer);S.ready=true;onErr(e);renderAll()}));
-  S.subs.push(db.collection('status').onSnapshot(snap=>{S.status=new Map(snap.docs.filter(d=>d.id[0]!=='_').map(d=>[d.id,d.data()]));resolveNames(snap.docs.map(d=>d.data()));renderAll()},onErr));
+  S.subs.push(db.collection('status').onSnapshot(snap=>{S.status=new Map(snap.docs.filter(d=>d.id[0]!=='_').map(d=>[d.id,d.data()]));resolveNames(snap.docs.map(d=>d.data()));renderAll();setTimeout(lateCheck,0)},onErr));
   if(has('notes')||has('mgr'))S.subs.push(db.collection('notes').orderBy('at','desc').limit(500).onSnapshot(snap=>{S.notes=snap.docs.map(d=>({id:d.id,...d.data()}));
     if(S.mgr)snap.docChanges().forEach(ch=>{if(ch.type!=='added')return;const n=ch.doc.data();if(n.kind==='התנהגות'&&n.at>S.loadAt&&n.by!==S.me){showLive(n);notifyNote({...n,id:ch.doc.id})}});resolveNames(S.notes);renderAll()},onErr));
   else S.notes=[];
@@ -5465,6 +5486,31 @@ function renderBnav(){const n=$('bnav');
   n.hidden=!S.access||tabs.length<2;document.body.classList.toggle('has-bnav',!n.hidden);if(n.hidden)return;
   const ico=t=>$('t-'+t).querySelector('svg').outerHTML.replace('class="ni"','');const lbl={home:'בית',count:'ערב',morn:'השכמה',out:'יציאות'};
   n.innerHTML=tabs.map(t=>`<button type="button" data-act="go" data-to="${t}" ${S.tab===t?'aria-current="page"':''}>${ico(t)}<span>${lbl[t]}</span></button>`).join('')+`<button type="button" data-act="menuOpen">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'}<span>עוד</span></button>`}
+/* ---------- late-return popup: pops up for whoever should act (managers, exits staff, staff on duty, the one who let him out) ---------- */
+S.lpKeys='';
+function lateList(){const now=Date.now(),g=(+S.sec?.lateGrace||0)*6e4,L=[];
+  for(const s of S.students.values()){if(s.left||s.guest)continue;const t=S.status.get(s.id);if(!t||t.state!=='out'||!t.backBy||t.long)continue;const late=now-t.backBy;if(late<g||late>12*36e5)continue;L.push({s,t,late})}
+  return L.sort((a,b)=>b.late-a.late)}
+function lateMine(x){if(S.owner||S.mgr||has('out')||x.t.by===S.me)return true;try{const d=dutyNow();return d.on&&d.L.some(y=>y.u===S.me)}catch{return false}}
+const lateK=x=>'pn-lpop-'+S.me+'-'+x.s.id+'-'+x.t.backBy;
+function lateSnoozed(x){let t=0;try{t=+localStorage.getItem(lateK(x))||0}catch{}return Date.now()<t}
+function lateSnooze(x,ms){try{localStorage.setItem(lateK(x),String(Date.now()+ms))}catch{}}
+function lateCheck(){try{if(!S.access||!S.me||PA||FIXQ||HR||!$('lockBg').hidden)return;
+  const L=lateList().filter(lateMine),open=!$('latePop').hidden;
+  if(!L.length){if(open)$('latePop').hidden=true;return}
+  const due=L.filter(x=>!(x.t.hd&&x.t.hd.u!==S.me)&&!lateSnoozed(x));
+  if(open||due.length){renderLatePop(L);if(!open){$('latePop').hidden=false;const k=due.map(lateK).join();if(k!==S.lpKeys){S.lpKeys=k;try{navigator.vibrate?.([300,120,300])}catch{}}}}}catch(e){console.warn('late',e)}}
+function renderLatePop(L){const n=L.length,dur=m=>{m=Math.round(m/6e4);return m>=60?Math.floor(m/60)+' ש׳ '+(m%60?m%60+' ד׳':''):m+' ד׳'};
+  $('lpT').textContent=n===1?'תלמיד לא חזר בזמן':n+' תלמידים לא חזרו בזמן';
+  $('lpList').innerHTML=L.map(x=>{const {s,t}=x,p=S.profiles.get(s.id)||{},hd=t.hd;
+    const call=(ph,lbl)=>ph&&waNum(ph)?`<a class="btn small" href="tel:${esc(digits(ph))}">📞 ${lbl}</a>`:'';
+    return `<div class="lp-it${hd?' hd':''}"><div class="lp-nm">${esc(s.name||'')}</div>
+      <div><span class="lp-late">מאחר ${dur(x.late)}</span> · היה אמור לחזור ב-${hm(t.backBy)}${t.backBy<new Date(ymd(new Date())+'T00:00').getTime()?' (אתמול)':''}</div>
+      <div class="lp-sub">${[s.grade?'כיתה '+esc(s.grade):'',s.room?'חדר '+esc(s.room):'',t.reason?esc(t.reason):'',t.byName?'יצא באישור '+esc(t.byName):''].filter(Boolean).join(' · ')}</div>
+      ${hd?`<div class="lp-sub">🙋 <b>${hd.u===S.me?'אתה מטפל':'בטיפול של '+esc(hd.n||'')}</b> · ${hm(hd.at)}</div>`:''}
+      <div class="lp-act">${call(p.phone,'לתלמיד')}${call(p.fatherPhone,'לאבא')}${call(p.motherPhone,'לאמא')}
+        ${has('out')&&!S.ro?`<button class="btn small primary" type="button" data-act="lpBack" data-id="${s.id}">✓ חזר</button>`:''}
+        ${hd?.u!==S.me?`<button class="btn small" type="button" data-act="lpMine" data-id="${s.id}">🙋 אני מטפל</button>`:''}</div></div>`}).join('')}
 /* ---------- background alerts (Web Push, sent by the scheduled GitHub job push/late.js) ---------- */
 S.push={};
 const pushOk=()=>'PushManager' in window&&'serviceWorker' in navigator&&canNotify();
@@ -5516,7 +5562,7 @@ function lkShow(mode){LK.mode=mode;LK.pin='';LK.first='';const L=$('lockBg');
   $('lkPad').hidden=false;$('lkDots').hidden=false;$('lkAlt').hidden=false;$('lkOffer').hidden=true;$('lkBio').hidden=true;
   lkDots();L.hidden=false;document.body.style.overflow='hidden';
   if(mode==='unlock'&&bioHas())bioAvail().then(av=>{if(!av||LK.mode!=='unlock')return;$('lkBio').hidden=false;if(!document.hidden)lkBioTry()})}
-function lkHide(){$('lockBg').hidden=true;document.body.style.overflow='';try{sessionStorage.setItem('pn-unl','1')}catch{}lkTouch()}
+function lkHide(){$('lockBg').hidden=true;document.body.style.overflow='';try{sessionStorage.setItem('pn-unl','1')}catch{}lkTouch();setTimeout(lateCheck,400)}
 function lkDots(){[...$('lkDots').children].forEach((d,i)=>d.classList.toggle('on',i<LK.pin.length))}
 function lkErr(m){$('lkMsg').textContent=m;$('lkMsg').className='err';const d=$('lkDots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');LK.pin='';setTimeout(lkDots,250)}
 async function lkKey(k){if(LK.mode==='offer')return;if(k==='del'){LK.pin=LK.pin.slice(0,-1);lkDots();return}if(LK.pin.length>=4)return;LK.pin+=k;lkDots();if(LK.pin.length<4)return;
@@ -5578,7 +5624,7 @@ function start(){
   if(FIXQ){fixPage(FIXQ);return}
   window.addEventListener('load',()=>setTimeout(xlsxLoad,4000));
   db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
-  setupAudit();setInterval(()=>{if(S.access)checkLateReturns()},60000);
+  setupAudit();setInterval(()=>{if(S.access){checkLateReturns();lateCheck()}},60000);
   // keep the owner/self listeners separate from data listeners
   let boot=[];
   auth.onAuthStateChanged(u=>{
