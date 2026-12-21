@@ -46,21 +46,27 @@ async function main(){
   const vref=db.doc('secrets/vapid');let v=(await vref.get()).data();
   if(!v){const k=webpush.generateVAPIDKeys();v={pub:k.publicKey,priv:k.privateKey,at:now};await vref.set(v);console.log('created push keys')}
   webpush.setVapidDetails('https://dtpnimiya-star.github.io/pnimiya/',v.pub,v.priv);
+  // cheap first pass (runs every few minutes): only students marked out + pending test requests
+  const [outQ,qD,secD]=await Promise.all([db.collection('status').where('state','==','out').get(),db.collection('pushq').get(),db.doc('settings/security').get()]);
+  const sec=secD.data()||{},grace=(+sec.lateGrace||0)*M;
+  const status=Object.fromEntries(outQ.docs.filter(d=>d.id[0]!=='_').map(d=>[d.id,d.data()]));
+  const lateKeys=Object.entries(status).filter(([,t])=>t.backBy&&!t.long&&now-t.backBy>=grace&&now-t.backBy<=LOOKBACK).map(([sid,t])=>sid+'_'+t.backBy);
+  const logs={};for(const k of lateKeys){const d=await db.doc('pushlog/'+k).get();if(d.exists)logs[k]=d.data()}
+  const due=lateKeys.some(k=>{const lg=logs[k];return !lg||(lg.n<MAX_SENDS&&now-lg.last>=REMIND_EVERY)});
+  if(!due&&qD.empty){await db.doc('settings/push').set({pub:v.pub,lastRun:now},{merge:true});console.log(JSON.stringify({out:outQ.size,late:lateKeys.length,sent:0}));return}
+  // something to send: load the rest
   const get=async c=>(await db.collection(c).get()).docs;
-  const [ownerD,staffD,statusD,stuD,rosterD,appD,secD,subD,qD]=await Promise.all([db.doc('config/owner').get(),get('staff'),get('status'),get('students'),db.doc('settings/roster').get(),db.doc('settings/app').get(),db.doc('settings/security').get(),get('pushsubs'),get('pushq')]);
-  const status=Object.fromEntries(statusD.filter(d=>d.id[0]!=='_').map(d=>[d.id,d.data()]));
-  const cut=now-LOOKBACK-H;const keys=Object.entries(status).filter(([,t])=>t?.state==='out'&&t.backBy>cut).map(([sid,t])=>sid+'_'+t.backBy);
-  const logs={};for(const k of keys){const d=await db.doc('pushlog/'+k).get();if(d.exists)logs[k]=d.data()}
+  const [ownerD,staffD,stuD,rosterD,appD,subD]=await Promise.all([db.doc('config/owner').get(),get('staff'),get('students'),db.doc('settings/roster').get(),db.doc('settings/app').get(),get('pushsubs')]);
   const p=plan({now,owner:ownerD.data(),staff:staffD.map(d=>({id:d.id,...d.data()})),status,students:Object.fromEntries(stuD.map(d=>[d.id,d.data()])),
-    roster:rosterD.data(),app:appD.data(),sec:secD.data(),logs});
+    roster:rosterD.data(),app:appD.data(),sec,logs});
   // test notifications requested from the app
-  for(const q of qD){const x=q.data();if(x.to)p.out.push({to:[x.to],msg:{title:x.title||'🔔 בדיקת התראות',body:x.body||'ההתראות פועלות גם כשהאפליקציה סגורה',tag:'test-'+q.id,url:'./'}});await q.ref.delete()}
+  for(const q of qD.docs){const x=q.data();if(x.to)p.out.push({to:[x.to],msg:{title:x.title||'🔔 בדיקת התראות',body:x.body||'ההתראות פועלות גם כשהאפליקציה סגורה',tag:'test-'+q.id,url:'./'}});await q.ref.delete()}
   const subs=subD.map(d=>({ref:d.ref,...d.data()}));let sent=0,gone=0;const dead=new Set();
   for(const o of p.out){for(const s of subs.filter(s=>o.to.includes(s.uid)&&!dead.has(s.ref.path))){
     try{await webpush.sendNotification(s.sub,JSON.stringify(o.msg),{TTL:3*3600,urgency:'high'});sent++}
     catch(e){if(e.statusCode===404||e.statusCode===410){dead.add(s.ref.path);await s.ref.delete();gone++}else console.log('send error',e.statusCode||e.message)}}}
   for(const [k,val] of p.logW)await db.doc('pushlog/'+k).set(val);
-  await db.doc('settings/push').set({pub:v.pub,lastRun:now,devices:subs.length-gone,lastSent:sent?now:admin.firestore.FieldValue.delete()},{merge:true});
+  await db.doc('settings/push').set({pub:v.pub,lastRun:now,devices:subs.length-gone,...(sent?{lastSent:now}:{})},{merge:true});
   console.log(JSON.stringify({late:p.logW.length,messages:p.out.length,sent,removed:gone,devices:subs.length-gone,duty:p.duty.length}));
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exit(1)});
