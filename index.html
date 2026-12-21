@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-12-15-97";
+const APP_VERSION = "2026-12-21-98";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -893,6 +893,13 @@ html.ios #hmHero .hi{display:none}
 .lp-sub{font-size:.88rem;opacity:.85}
 .lp-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .lp-act .btn,.lp-act a.btn{text-decoration:none}
+.loc-ok{background:var(--ok-bg,#E6F4EA);color:var(--ok,#1E7B34)}
+.loc-home{background:var(--home-bg,#EDE7F6);color:#4A2C82}
+.loc-yesh{background:#E3F0FB;color:#0E4C8A}
+.idst.yesh{color:#0E4C8A}
+.idst.home{color:#5B3A9A}
+.io .g.hm{background:var(--home-bg)}
+.io .g.hm .n{color:#4A2C82}
 .famst{display:grid;gap:3px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--card,#fff)}
 .famst.warn{border-color:#E3B341;background:#FFF8E6;color:#5A4300}
 .famst small{font-size:.82rem;opacity:.85}
@@ -1766,7 +1773,7 @@ const sorted=()=>allSorted().filter(inFilter);
 const rSorted=()=>roundAll().filter(inFilter);
 const metaOf=s=>[s.grade?'כיתה '+s.grade:'',s.room?'חדר '+s.room:''].filter(Boolean).join(' · ');
 const isOut=id=>S.status.get(id)?.state==='out';
-const isHome=id=>isOut(id)&&!!S.status.get(id)?.long;
+const isHome=id=>atHome(S.status.get(id));
 // out overnight with approval (or a home visit) = at home, not just "out"
 const atHome=t=>!!t&&t.state==='out'&&(!!t.long||((!!t.pa||/בית/.test(t.reason||''))&&(!t.backBy||ymd(new Date(t.backBy))>ymd(new Date(t.outAt||Date.now())))));
 const homeChip='<span class="chip" style="background:var(--home-bg)">🏠 בבית</span>';
@@ -1908,7 +1915,7 @@ function renderOut(){
     :`<div class="empty">${S.ready?(st.some(s=>isHome(s.id))?'אין יציאות פתוחות כרגע.':S.grade?'כל התלמידים בכיתה הזו בפנימייה.':'כל התלמידים בפנימייה.'):'טוען…'}</div>`;
   {const hs=st.filter(s=>isHome(s.id)).sort((a,b)=>(S.status.get(a.id).backBy||9e15)-(S.status.get(b.id).backBy||9e15));$('homeP').hidden=!hs.length;
    $('homeList').innerHTML=hs.length?`<div class="list">`+hs.map(s=>{const t=S.status.get(s.id),late=t.backBy&&t.backBy<Date.now();
-    return `<div class="item"><button class="name" data-act="open" data-id="${s.id}">${esc(s.name)}<span class="meta">${esc(t.reason||'')} · ${fmtShort(t.from)}–${fmtShort(t.to)} (${absLen(t.from,t.to)} ימים)</span></button>${late?'<span class="chip bad">באיחור</span>':'<span class="chip" style="background:var(--home-bg)">בבית</span>'}${S.ro?'':`<button class="btn small" data-act="back" data-id="${s.id}">חזר</button>`}</div>`}).join('')+`</div>`:''}
+    return `<div class="item"><button class="name" data-act="open" data-id="${s.id}">${esc(s.name)}<span class="meta">${esc(t.reason||'')} · ${t.long?`${fmtShort(t.from)}–${fmtShort(t.to)} (${absLen(t.from,t.to)} ימים)`:`יצא ${when(t.outAt||t.at)}${t.backBy?' · חוזר '+when(t.backBy):''}`}</span></button>${late?'<span class="chip bad">באיחור</span>':'<span class="chip" style="background:var(--home-bg)">בבית</span>'}${S.ro?'':`<button class="btn small" data-act="back" data-id="${s.id}">חזר</button>`}</div>`}).join('')+`</div>`:''}
   renderIO();renderPa();
   $('moveLog').innerHTML=moveList(S.moves.filter(m=>{const s=S.students.get(m.sid);return !S.grade||(s&&inFilter(s))}).slice(0,40),true);
 }
@@ -1946,9 +1953,9 @@ async function gAdd(b){const e=$('gExt').value,x=S.ext.find(y=>y.id===e),name=(x
   if(S.gK==='sleep'){d.ok=!!(S.mgr||S.owner);d.room=$('gRoom').value;if(!d.room){toast('בחרו באיזה חדר הוא ישן');return}const n=+$('gN').value||1,k0=nightKey();d.nights=[...Array(n)].map((_,i)=>addD(k0,i))}else{d.who=($('gWho').value||'').trim().slice(0,60);d.left=false}
   b.disabled=true;try{await OW(db.collection('guests').add(d));S.gOpen=false;renderGst(true);toast(S.gK==='sleep'?(d.ok?`${name} נרשם – יופיע בסבבים בחדר ${d.room}`:`${name} נשלח לאישור המנהל`):`${name} נרשם כמבקר`)}catch(err){fail(err)}b.disabled=false}
 function renderIO(){const el=$('ioBoard');if(!el)return;const st=sorted(),late=lateOuts(st),lateS=new Set(late.map(s=>s.id));
-  const W=new Map(st.map(s=>[s.id,whereNow(s.id)])),by=k=>st.filter(s=>W.get(s.id)===k),Y=yeshNow(),ys=by('yesh'),pd=by('pend'),ab=by('abs'),ins=by('in'),ou=st.filter(s=>isOut(s.id)&&!lateS.has(s.id));
+  const W=new Map(st.map(s=>[s.id,whereNow(s.id)])),by=k=>st.filter(s=>W.get(s.id)===k),Y=yeshNow(),ys=by('yesh'),pd=by('pend'),ab=by('abs'),ins=by('in'),hmL=by('home').filter(s=>!lateS.has(s.id)),ou=by('out').filter(s=>!lateS.has(s.id));
   const g=(cls,label,L,max)=>`<div class="g ${cls}"><span class="n">${L.length}</span><span class="l">${label}</span><div class="avs">${L.slice(0,max).map(s=>`<button type="button" data-act="open" data-id="${s.id}" title="${esc(s.name)}">${av(s)}</button>`).join('')}${L.length>max?`<span class="more">+${L.length-max}</span>`:''}</div></div>`;
-  const parts=[ys.length||Y?g('ys','בישיבה',ys,11):'',g('in',ys.length||Y?'בפנימייה עכשיו':'בפנימייה',ins,11),pd.length?g('pd','טרם סומנו בנוכחות ערב',pd,11):'',ab.length?g('lt','חסרים בנוכחות ערב',ab,11):'',g('ou','בחוץ / בבית',ou,11),g('lt','לא חזרו בזמן',late,11)].filter(Boolean);
+  const parts=[ys.length||Y?g('ys','בישיבה',ys,11):'',g('in',ys.length||Y?'בפנימייה עכשיו':'בפנימייה',ins,11),pd.length?g('pd','טרם סומנו בנוכחות ערב',pd,11):'',ab.length?g('lt','חסרים בנוכחות ערב',ab,11):'',g('ou','בחוץ',ou,11),hmL.length?g('hm','בבית',hmL,11):'',g('lt','לא חזרו בזמן',late,11)].filter(Boolean);
   el.className='io'+(parts.length>3?' y4':'');el.innerHTML=parts.join('');
   const yn=$('ioYesh');if(yn){const can=(S.owner||has('mgr'))&&!S.ro;yn.innerHTML=`🏫 בימים א׳–ה׳ התלמידים בישיבה מ-<b>${yFrom()}</b> (ההסעה בבוקר) ועד ההסעה לפנימייה ב-<b>${yTo()}</b>. תלמיד נחשב "בפנימייה" רק אחרי שסומן נוכח בנוכחות ערב – גם אם סומן לפני השעה הזו. מי שסומן "חולה" או "לא קם" בהשכמה נחשב בפנימייה במשך היום.${can?` <details style="display:inline"><summary style="display:inline;cursor:pointer;color:var(--accent)">שינוי שעות</summary><span class="row" style="gap:6px;margin-top:6px">מ-<input type="time" data-ysh="yeshFrom" value="${yFrom()}" style="width:auto"> עד <input type="time" data-ysh="yeshTo" value="${yTo()}" style="width:auto"></span></details>`:''}`}}
 document.addEventListener('change',async e=>{const k=e.target.dataset?.ysh;if(!k||!e.target.value)return;try{await db.doc('settings/app').set({[k]:e.target.value},{merge:true});toast('נשמר')}catch(err){fail(err)}});
@@ -1973,7 +1980,7 @@ function renderStudents(){
     const list=st.filter(s=>(s.grade||'')===g);if(!list.length)continue;
     h+=`<div class="room"><div class="room-h"><span>${gradeLabel(g)}</span><span>${list.length}</span></div><div class="list">`;
     for(const s of list){const n=S.notes.filter(x=>x.sid===s.id).length;
-      h+=`<div class="item">${av(s)}<button class="name" data-act="open" data-id="${s.id}">${esc(s.name)}<span class="meta">${[s.room?'חדר '+esc(s.room):'',n?n+' הערות':''].filter(Boolean).join(' · ')}</span></button>${isOut(s.id)?'<span class="chip warn">בחוץ</span>':'<span class="chip ok">בפנימייה</span>'}</div>`}
+      h+=`<div class="item">${av(s)}<button class="name" data-act="open" data-id="${s.id}">${esc(s.name)}<span class="meta">${[s.room?'חדר '+esc(s.room):'',n?n+' הערות':''].filter(Boolean).join(' · ')}</span></button>${locChip(s.id)}</div>`}
     h+=`</div></div>`;
   }
   $('stuList').innerHTML=h;iosSync();
@@ -1985,7 +1992,7 @@ function renderSheet(){
   $('shName').textContent=s.name;
   {const D=(S.dirs||[]).filter(x=>x.sid===s.id&&x.to>=nightKey()).sort((a,b)=>a.from.localeCompare(b.from));$('shDir').innerHTML=(D.length?`<div class="notice" style="display:grid;gap:6px;margin-top:6px">${D.map(x=>`<div class="row" style="justify-content:space-between;gap:6px"><span>${esc(dirLabel(x))} <span class="muted" style="font-size:.85rem">· ${x.from===x.to?'לילה '+fmtShort(x.from):fmtShort(x.from)+'–'+fmtShort(x.to)} · ${esc(x.byName||'')}</span></span>${canDir()||x.by===S.me?`<button class="btn small" type="button" data-act="dirDel" data-id="${x.id}">ביטול</button>`:''}</div>`).join('')}</div>`:'')+(canDir()?`<button class="btn small" type="button" data-act="dirNew" data-id="${s.id}" style="margin-top:6px">📌 הנחיה למדריך התורן (סנקציה / שינה מוקדמת)</button>`:'')}
   const t=S.status.get(s.id),m=S.marks.get(s.id);
-  $('shStatus').innerHTML=`<div class="row"><span class="pill">${gradeLabel(s.grade)}</span>${s.room?`<span class="pill">חדר ${esc(s.room)}</span>`:''}${isOut(s.id)?`<span class="pill warn">${atHome(t)?'🏠 בבית':'בחוץ'} · ${esc(t.reason||'')}${t.long?' · עד '+fmtShort(t.to):t.backBy?' · חזרה '+when(t.backBy):''}</span>${has('out')&&!S.ro?`<button class="btn small" type="button" data-act="seOpen">✏️ ערוך ${t.long?'היעדרות':'יציאה'}</button><button class="btn small" type="button" data-act="back" data-id="${s.id}">חזר</button>`:''}`:(w=>w==='yesh'?'<span class="pill">🏫 בישיבה</span>':w==='pend'?'<span class="pill warn">⏳ טרם סומן בנוכחות ערב</span>':w==='abs'?'<span class="pill bad">חסר בנוכחות ערב</span>':'<span class="pill ok">בפנימייה</span>')(whereNow(s.id))}${m&&!isOut(s.id)?`<span class="pill ${m.s==='p'?'ok':'bad'}">נוכחות הערב: ${m.s==='p'?'נוכח':'חסר'}</span>`:''}</div>`;
+  $('shStatus').innerHTML=`<div class="row"><span class="pill">${gradeLabel(s.grade)}</span>${s.room?`<span class="pill">חדר ${esc(s.room)}</span>`:''}${isOut(s.id)?`<span class="pill warn">${atHome(t)?'🏠 בבית':'בחוץ'} · ${esc(t.reason||'')}${t.long?' · עד '+fmtShort(t.to):t.backBy?' · חזרה '+when(t.backBy):''}</span>${has('out')&&!S.ro?`<button class="btn small" type="button" data-act="seOpen">✏️ ערוך ${t.long?'היעדרות':'יציאה'}</button><button class="btn small" type="button" data-act="back" data-id="${s.id}">חזר</button>`:''}`:(w=>`<span class="pill loc-${LOC[w].c}">${LOC[w].ic} ${w==='home'&&vacDay(ymd(new Date()))?'בבית · חופשה':LOC[w].t}</span>`)(whereNow(s.id))}${m&&!isOut(s.id)?`<span class="pill ${m.s==='p'?'ok':'bad'}">נוכחות הערב: ${m.s==='p'?'נוכח':'חסר'}</span>`:''}</div>`;
   const ns=S.notes.filter(x=>x.sid===s.id);
   $('shNotes').innerHTML=ns.length?`<div class="list">`+ns.map(n=>`<div class="note"><div class="row" style="justify-content:space-between"><span class="row" style="gap:6px"><span class="chip ${n.kind==='שבח'?'ok':''}" style="${n.kind==='שבח'?'':'background:var(--soft);color:var(--ink)'}">${esc(n.kind)}</span>${isBeh(n)?sevChip(n.sev)+(n.handled?'<span class="chip ok">טופל</span>':''):''} <span class="time">${when(n.at)} · ${esc(byName(n.by))}</span></span>${S.ro?'':`<button class="btn small" data-act="delNote" data-id="${n.id}">מחק</button>`}</div><p>${esc(n.text)}</p></div>`).join('')+`</div>`:`<div class="empty">אין הערות על ${esc(s.name)}.</div>`;
   $('shMoves').innerHTML=moveList(S.moves.filter(x=>x.sid===s.id).slice(0,10),false);
@@ -2015,7 +2022,7 @@ function renderCard(s){
   const p=S.profiles.get(s.id)||{},ph=S.photos.get(s.id);loadPhoto(s.id);
   const f=(k,v,full)=>`<div class="idf${full?' full':''}"><dt>${k}</dt><dd>${v||'—'}</dd></div>`;
   const ag=ageOf(p.birthDate),hb=hbOf(s),ed=has('students')&&!S.ro,tt=S.status.get(s.id);
-  const stc=isOut(s.id)?`<span class="idst out">${atHome(tt)?'בבית':'בחוץ'}</span>`:'<span class="idst">בפנימייה</span>';
+  const stc=(w=>`<span class="idst ${w==='in'?'':w==='yesh'||w==='home'?w:'out'}">${w==='pend'?'טרם סומן':w==='abs'?'חסר בערב':LOC[w].t}</span>`)(whereNow(s.id));
   $('shCard').innerHTML=`<div class="idc"><div class="idc-h">${IC.id}<b>תעודת תלמיד</b>${ed?`<button class="pill-b" type="button" data-act="pfEdit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>עריכה</button>`:''}</div>
   <div class="idc-b"><div class="idc-top"><div class="photo idph">${ph===null?'':photoBox(ph,s.name)}</div><div class="idc-nm"><b>${esc(s.name)}</b><span class="idchips">${s.grade?`<i>${esc(gradeLabel(s.grade))}</i>`:''}${s.room?`<i>חדר ${esc(s.room)}</i>`:''}</span>${stc}</div></div>
   <dl class="idg">${f('מספר ת״ז',p.idNum?idMask(p.idNum):'')}${f('קופת חולים',esc(p.hmo||''))}${f('תאריך לידה',p.birthDate?fmtDMY(p.birthDate)+(ag!=null?` <span class="sub">(גיל ${ag})</span>`:''):'')}${f('יום הולדת עברי',hb?esc(hbTxt(hb)):'')}${p.fam?f('מצב משפחתי',esc(p.fam)):''}
@@ -2920,7 +2927,13 @@ function yeshNow(d=new Date()){const dw=d.getDay();if(dw>4)return false;const di
 const stayIn=id=>S.mornDate===ymd(new Date())&&['sick','no'].includes(S.wake.get(id)?.s);
 /* where is the student right now? on a yeshiva day he is "in the pnimiya" only once he is marked present at the evening count */
 const yDay=k=>{const dw=new Date(k+'T12:00').getDay(),di=dayInfo(k);return dw<=4&&di.k!=='c'&&di.k!=='v'};
-function whereNow(id){if(isOut(id))return 'out';const now=new Date(),td=ymd(now),m=now.getHours()*60+now.getMinutes(),from=yTm(yFrom());
+/* one answer for every screen: home (approved stay at home / vacation) · out (short exit, back today) · yesh (yeshiva hours) · in · pend · abs */
+const LOC={home:{t:'בבית',ic:'🏠',c:'home'},out:{t:'בחוץ',ic:'🚶',c:'warn'},yesh:{t:'בישיבה',ic:'🏫',c:'yesh'},in:{t:'בפנימייה',ic:'🛏️',c:'ok'},pend:{t:'טרם סומן בנוכחות ערב',ic:'⏳',c:'warn'},abs:{t:'חסר בנוכחות ערב',ic:'❗',c:'bad'}};
+const vacDay=k=>{const di=dayInfo(k);return di.k==='v'||di.k==='c'};
+const locChip=(id,cls='chip')=>{const w=whereNow(id),L=LOC[w];return `<span class="${cls} loc-${L.c}">${L.ic} ${L.t}</span>`};
+const locTxt=id=>LOC[whereNow(id)].t;
+function whereNow(id){const t0=S.status.get(id);if(t0?.state==='out')return atHome(t0)?'home':'out';const now=new Date(),td=ymd(now),m=now.getHours()*60+now.getMinutes(),from=yTm(yFrom());
+  if(vacDay(td)||(m<from&&vacDay(addD(td,-1)))){const mk=S.night===td?S.marks.get(id):null;return mk?.s==='p'||stayIn(id)?'in':'home'}
   if(m>=from){if(!yDay(td))return 'in';const mk=S.night===td?S.marks.get(id):null;if(mk?.s==='p'||stayIn(id))return 'in';if(m<yTm(yTo()))return 'yesh';const r=roundStat('count');if(!r.act||S.night!==td)return 'in';return mk?.s==='a'?'abs':'pend'}
   const pk=addD(td,-1);if(!yDay(pk))return 'in';const mk=(S.night===pk?S.marks.get(id):null)||S.prevNight.get(id);if(mk?.s==='p')return 'in';if(mk?.s==='a')return 'abs';return S.prevNight.size||S.night===pk&&S.marks.size?'pend':'in'}
 function dayInfo(k){const e=CAL.get(k);if(e)return e;{const sh=(S.shab||[]).find(x=>x.date===k);if(sh)return {k:sh.kind==='home'?'s':'y',l:sh.title||(sh.kind==='home'?'שבת בבית':'שבת בפנימייה')}}return new Date(k+'T12:00').getDay()===6?{k:'s',l:''}:{k:'w',l:''}}
@@ -3227,7 +3240,7 @@ async function doBackup(b){if(!window.XLSX)await xlsxLoad();if(!window.XLSX){toa
     const st=allSorted();
     add('תלמידים',[['מזהה','שם','שם פרטי','שם משפחה','כיתה','חדר','יום הולדת עברי'],...st.map(s=>[s.id,s.name,s.firstName||'',s.lastName||'',s.grade||'',s.room||'',s.hb?hbTxt(s.hb):''])]);
     if(has('personal')){const P=await db.collection('profiles').get();add('פרטים אישיים',[['תלמיד',...PF],...P.docs.map(d=>[nm(d.id),...PF.map(k=>d.data()[k]||'')])])}
-    add('מצב נוכחי',[['תלמיד','מצב','סיבה','מתאריך','עד','חזרה צפויה'],...st.map(s=>{const t=S.status.get(s.id)||{};return [s.name,t.state==='out'?(atHome(t)?'בבית':'בחוץ'):'בפנימייה',t.reason||'',t.from||'',t.to||'',fd(t.backBy)]})]);
+    add('מצב נוכחי',[['תלמיד','מצב','סיבה','מתאריך','עד','חזרה צפויה'],...st.map(s=>{const t=S.status.get(s.id)||{};return [s.name,locTxt(s.id),t.reason||'',t.from||'',t.to||'',fd(t.backBy)]})]);
     const M=await db.collection('moves').orderBy('at').get();add('יציאות וחזרות',[['זמן','תלמיד','סוג','סיבה','נרשם ע"י'],...M.docs.map(d=>{const m=d.data();return [fd(m.at),nm(m.sid),m.type==='out'?'יציאה':'חזרה',m.reason||'',m.byName||'']})]);
     const N=await db.collection('notes').orderBy('at').get();add('הערות',[['זמן','תלמיד','סוג','חומרה','נקודות','תוכן','נכתב ע"י','טופל'],...N.docs.map(d=>{const n=d.data();return [fd(n.at),nm(n.sid),n.kind||'',isBeh(n)?SEV[sevOf(n)]:'',isPraise(n)?ptsOf(n):'',n.text||'',n.byName||'',n.handled?'כן':'']})]);
     const days=[];for(let i=89;i>=0;i--)days.push(addD(ymd(new Date()),-i));
@@ -4369,7 +4382,7 @@ function renderClean(){const P=$('hmCleanP');if(!P)return;const n=new Date(),d=n
   const wed=wedOf(ymd(n)),ed=has('rooms')&&!S.ro,R0=roomsList().filter(r=>!STAFF_ROOMS.has(r)&&clRes(r).length),dn=R0.filter(r=>S.clean?.wed===wed&&S.clean.rooms?.[r]?.done).length;
   $('hmCleanH').textContent=(d===3?'ניקיון חדרים היום':'מחר ניקיון חדרים')+` · ${dn}/${R0.length} בוצעו`;
   $('hmClean').innerHTML=`<div class="clean">${R0.map(r=>{const s=clDuty(r,wed),x=S.clean?.wed===wed?S.clean.rooms?.[r]:null,done=x?.done;
-    return `<div class="r ${done?'done':''}"><b>חדר ${r}</b><span style="flex:1">${s?av(s):''} ${esc(s?.name||'—')}${s&&isOut(s.id)?' <span class="pill warn">לא בפנימייה</span>':''}${done?` <small class="muted">✓ ${esc(x.byName||'')}</small>`:''}</span>${ed?`<button class="btn small" type="button" data-act="clSwap" data-r="${r}" title="להעביר את התורנות לתלמיד הבא בחדר">⇄ החלף</button><button class="btn small ${done?'':'primary'}" type="button" data-act="clDone" data-r="${r}" data-sid="${s?.id||''}">${done?'ביטול':'✓ בוצע'}</button>`:''}</div>`}).join('')}</div><span class="muted" style="font-size:.8rem">התורנות מתחלפת כל שבוע בין התלמידים בחדר, לפי סדר המיטות.</span>`}
+    return `<div class="r ${done?'done':''}"><b>חדר ${r}</b><span style="flex:1">${s?av(s):''} ${esc(s?.name||'—')}${s&&['home','out'].includes(whereNow(s.id))?` <span class="pill warn">${LOC[whereNow(s.id)].ic} ${LOC[whereNow(s.id)].t}</span>`:''}${done?` <small class="muted">✓ ${esc(x.byName||'')}</small>`:''}</span>${ed?`<button class="btn small" type="button" data-act="clSwap" data-r="${r}" title="להעביר את התורנות לתלמיד הבא בחדר">⇄ החלף</button><button class="btn small ${done?'':'primary'}" type="button" data-act="clDone" data-r="${r}" data-sid="${s?.id||''}">${done?'ביטול':'✓ בוצע'}</button>`:''}</div>`}).join('')}</div><span class="muted" style="font-size:.8rem">התורנות מתחלפת כל שבוע בין התלמידים בחדר, לפי סדר המיטות.</span>`}
 /* ---------- staff meeting ---------- */
 const decs=()=>Object.entries(S.meet?.dec||{}).map(([id,x])=>({id,...x})).sort((a,b)=>(a.due||'').localeCompare(b.due||'')||a.at-b.at);
 const decLine=(x,btn)=>{const s=x.sid?S.students.get(x.sid):null,late=x.st==='open'&&x.due&&x.due<ymd(new Date());
@@ -5079,7 +5092,7 @@ function renderTV(){if(!S.tv)return;const el=$('tv'),n=new Date(),today=ymd(n),h
   el.innerHTML=`<div class="top"><div><h1>נוכחות פנימייה</h1><div class="dt">${hb?hNum(hb.day)+' '+hb.m+' · ':''}${nf.format(n)}</div></div><div style="text-align:center"><div class="clk">${pad(n.getHours())}:${pad(n.getMinutes())}</div>${dutyOn(today).length?`<div class="dt">🧑‍🏫 תורנים: ${esc(dutyTxt(today))}</div>`:''}</div><button class="x" type="button" data-act="tvOff">✕ יציאה</button></div>
   ${(()=>{const d=n.getDay(),h=n.getHours();return isYesh(today)&&[5,6].includes(d)?'<div class="c" style="text-align:center;font-size:1.3rem">🕍 שבת ישיבה – כולם בפנימייה</div>':((d===5&&h>=9)||d===6)?'<div class="c" style="text-align:center;font-size:1.3rem">🏠 סוף שבוע – התלמידים בבית, חוזרים ביום ראשון</div>':yeshNow(n)?`<div class="c" style="text-align:center;font-size:1.3rem">🏫 התלמידים בישיבה – ההסעה לפנימייה ב-${yTo()}</div>`:''})()}
   <div class="panel" style="background:transparent;border:0;padding:0"><div class="dayline" id="tvDay"></div></div>
-  <div class="k">${(()=>{const C={in:0,yesh:0,pend:0,abs:0,out:0};st.forEach(s=>C[whereNow(s.id)]++);return (C.yesh?card(C.yesh,'בישיבה'):'')+card(C.in+'<small style="font-size:1.2rem;opacity:.7">/'+st.length+'</small>','בפנימייה','good')+(C.pend?card(C.pend,'טרם סומנו בנוכחות ערב'):'')+(C.abs?card(C.abs,'חסרים בנוכחות ערב','bad'):'')})()}${card(out,'מחוץ לפנימייה')}${card(late.length,'לא חזרו בזמן',late.length?'bad':'')}
+  <div class="k">${(()=>{const C={in:0,yesh:0,pend:0,abs:0,out:0,home:0};st.forEach(s=>C[whereNow(s.id)]++);return (C.yesh?card(C.yesh,'בישיבה'):'')+(C.home?card(C.home,'בבית'):'')+card(C.in+'<small style="font-size:1.2rem;opacity:.7">/'+st.length+'</small>','בפנימייה','good')+(C.pend?card(C.pend,'טרם סומנו בנוכחות ערב'):'')+(C.abs?card(C.abs,'חסרים בנוכחות ערב','bad'):'')})()}${card(out,'מחוץ לפנימייה')}${card(late.length,'לא חזרו בזמן',late.length?'bad':'')}
    ${rc.act?card(rc.done+'/'+rc.tot,'נוכחות ערב'+(rc.isToday?'':' (ערב '+fmtShort(rc.date)+')'),rc.over?'bad':'',bar(rc.done,rc.tot)):''}${rm.act?card(rm.done+'/'+rm.tot,'השכמה',rm.over?'bad':'',bar(rm.done,rm.tot)):''}${(()=>{const rl=roundStat('lights');return rl.act&&rl.done?card(rl.done+'/'+rl.tot,'כיבוי אורות',rl.over?'bad':'',bar(rl.done,rl.tot)):''})()}${card(mtO.length,'תקלות פתוחות',mtB?'bad':'',mtB?`<span class="l">⚠ ${mtB} בטיחות</span>`:'')}</div>
   ${tvSpot()}
   <div class="g">${lst('⏰ לא חזרו בזמן',late.map(s=>{const t=S.status.get(s.id);return `<li><b>${esc(s.name)}</b><span>${hm(t.backBy)} · ${ago(t.backBy)}</span></li>`}),'כולם חזרו בזמן 👍')}
@@ -5131,7 +5144,7 @@ function renderHome(){try{renderApps()}catch(e){}
   const ico=t=>$('t-'+t)?.querySelector('svg')?.outerHTML.replace('class="ni"','')||'';
   const st=allSorted(),act=st.filter(s=>!isOut(s.id)),tiles=[];
   S.tv0=S.tv0||{};const tile=(to,label,n,sub,alert)=>{const m=/^(\d+)\/(\d+)$/.exec(String(n)),bump=S.tv0[to]!=null&&S.tv0[to]!==String(n);S.tv0[to]=String(n);tiles.push(`<button type="button" class="tile ${alert?'alert':''}" data-act="go" data-to="${to}"><span class="t-l">${ico(to)}${label}</span><span class="t-n ${bump?'bump':''}">${n}</span>${m&&+m[2]?`<span class="t-bar"><i style="width:${Math.min(100,+m[1]/+m[2]*100)}%"></i></span>`:''}<span class="t-s">${sub}</span></button>`)};
-  if(has('stu')){const C={in:0,yesh:0,pend:0,abs:0,out:0};st.forEach(s=>C[whereNow(s.id)]++);tile('stu','תלמידים',st.length,[C.yesh?`🏫 <b>${C.yesh}</b> בישיבה`:'',`<b>${C.in}</b> בפנימייה`,C.pend?`<b>${C.pend}</b> טרם סומנו`:'',C.abs?`<b>${C.abs}</b> חסרים`:'',`<b>${C.out}</b> בחוץ`].filter(Boolean).join(' · '),C.abs>0)}
+  if(has('stu')){const C={in:0,yesh:0,pend:0,abs:0,out:0,home:0};st.forEach(s=>C[whereNow(s.id)]++);tile('stu','תלמידים',st.length,[C.yesh?`🏫 <b>${C.yesh}</b> בישיבה`:'',`<b>${C.in}</b> בפנימייה`,C.pend?`<b>${C.pend}</b> טרם סומנו`:'',C.abs?`<b>${C.abs}</b> חסרים`:'',C.out?`<b>${C.out}</b> בחוץ`:'',C.home?`🏠 <b>${C.home}</b> בבית`:''].filter(Boolean).join(' · '),C.abs>0)}
   if(has('count')){let p=0,a=0;act.forEach(s=>{const m=S.marks.get(s.id)?.s;if(m==='p')p++;else if(m==='a')a++});const u=act.length-p-a;
     tile('count','נוכחות ערב',`${p}/${act.length}`,a?`<b>${a}</b> חסרים · ${u} לא נבדקו`:u?`${u} לא נבדקו`:'כולם נבדקו',a>0)}
   if(has('morning')){let up=0,late=0,no=0,pa=0;const exp=act.filter(s=>!nAbsM(s.id)).length;act.forEach(s=>{const m=S.wake.get(s.id);if(m?.s==='up'){up++;if(isLate(m))late++}else if(m?.s==='no')no++;if(S.prevNight.get(s.id)?.s==='a')pa++});
@@ -5212,7 +5225,7 @@ async function buildReport(){
   }
   if($('rk-stu').checked){
     const rows=[['שם','כיתה','חדר','מצב נוכחי','סיבה','חזרה צפויה']];
-    st.forEach(s=>{const t=S.status.get(s.id),o=isOut(s.id);rows.push([...base(s),o?(atHome(t)?'בבית':'בחוץ'):'בפנימייה',o?t.reason||'':'',o&&t.backBy?fmtD(t.backBy)+' '+hm(t.backBy):''])});
+    st.forEach(s=>{const t=S.status.get(s.id),o=isOut(s.id);rows.push([...base(s),locTxt(s.id),o?t.reason||'':'',o&&t.backBy?fmtD(t.backBy)+' '+hm(t.backBy):''])});
     XLSX.utils.book_append_sheet(wb,sheet(rows,[18,6,6,10,20,16]),'תלמידים');
   }
   if($('rk-contacts').checked&&has('personal')){
