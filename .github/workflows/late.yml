@@ -1,8 +1,8 @@
 name: late-returns
-# Every 5 minutes: finds students who did not return on time and sends phone alerts to staff (push/late.js).
+# Started every 5 minutes by a Google Apps Script timer (workflow_dispatch); the hourly schedule is only a backup. Finds students who did not return on time and sends phone alerts to staff (push/late.js).
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
