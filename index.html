@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-12-22-101";
+const APP_VERSION = "2026-12-22-102";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -3637,7 +3637,7 @@ const docAll=()=>[...DOC_BI,...(S.dtpl?.items||[])];
 const DOC_PH=['שם','שם פרטי','כיתה','חדר','ת״ז','תאריך לידה','כתובת','אבא','אמא','הורים','טלפון הורה','קופת חולים','תאריך','תאריך עברי'];
 function docVals(s){const p=S.profiles?.get(s.id)||{},k=ymd(new Date()),h=heb(k),par=[p.fatherName,p.motherName].filter(Boolean);
   return {'שם':s.name||'','שם פרטי':s.firstName||String(s.name||'').split(' ')[0],'כיתה':s.grade||'','חדר':s.room||'','ת״ז':p.idNum||'__________','תאריך לידה':p.birthDate?fmtDMY(p.birthDate):'','כתובת':p.address||'','אבא':p.fatherName||'','אמא':p.motherName||'',
-   'הורים':par.length?'ההורים '+par.join(' ו'):'הורי התלמיד '+(s.name||''),'טלפון הורה':p.fatherPhone||p.motherPhone||'','קופת חולים':p.hmo||'','תאריך':fmtDMY(k),'תאריך עברי':h?hNum(h.day)+' ב'+h.m+' תשפ״ז':''}}
+   'הורים':'הורי התלמיד '+(s.name||''),'טלפון הורה':p.fatherPhone||p.motherPhone||'','קופת חולים':p.hmo||'','תאריך':fmtDMY(k),'תאריך עברי':h?hNum(h.day)+' ב'+h.m+' תשפ״ז':''}}
 function docFill(tp,s,F){const v={...docVals(s)};(tp.fields||[]).forEach(([l,ty])=>{let x=(F||{})[l]||'';if(ty==='date'&&x)x=fmtDMY(x)+(()=>{const h=heb(x.length===10?x:'');return ''})();v[l]=x||'__________'});
   const pl=(F||{})['מקום'];v['ב-מקום']=pl?' ב'+pl:'';
   return esc(tp.body||'').replace(/\{\{([^}]+)\}\}/g,(m,k)=>k in v?esc(v[k]):m).replace(/\n/g,'<br>')}
