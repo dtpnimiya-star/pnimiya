@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-12-21-98";
+const APP_VERSION = "2026-12-21-100";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -900,6 +900,15 @@ html.ios #hmHero .hi{display:none}
 .idst.home{color:#5B3A9A}
 .io .g.hm{background:var(--home-bg)}
 .io .g.hm .n{color:#4A2C82}
+.sig-lbl{font-weight:700;margin-bottom:4px}
+.pa-sig.pen{border:1px solid #C9D3E3;border-radius:12px;background:#FFFEFB;box-shadow:inset 0 1px 3px rgba(20,40,80,.06)}
+.pa-sig.pen canvas{height:180px;background:transparent;cursor:crosshair}
+.pa-sig.pen .sig-line{position:absolute;left:22px;right:22px;bottom:42px;border-bottom:1.5px solid #8C98AE;pointer-events:none}
+.pa-sig.pen .sig-x{position:absolute;right:20px;bottom:46px;color:#8C98AE;font-size:1rem;pointer-events:none}
+.pa-sig.pen .ph{align-items:end;padding-bottom:12px;font-size:.85rem}
+.sig-mode{position:absolute;top:6px;right:6px;display:flex;gap:2px;background:#EEF2F8;border-radius:999px;padding:2px}
+.sig-mode button{border:0;background:none;border-radius:999px;padding:4px 10px;font:inherit;font-size:.8rem;color:#4A5568;cursor:pointer}
+.sig-mode button[aria-pressed=true]{background:#fff;color:#1B2A6B;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .famst{display:grid;gap:3px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--card,#fff)}
 .famst.warn{border-color:#E3B341;background:#FFF8E6;color:#5A4300}
 .famst small{font-size:.82rem;opacity:.85}
@@ -1753,7 +1762,7 @@ let db=null,user=null,unMarks=null;
 
 function toast(msg,undo){const t=$('toast');t.textContent=msg;if(undo){const b=document.createElement('button');b.type='button';b.textContent='ביטול';b.onclick=async()=>{t.hidden=true;try{await undo()}catch(e){fail(e)}};t.appendChild(b)}t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,undo?5000:2600)}
 const undoRef=(ref,prev)=>()=>OW(prev?ref.set(prev):ref.delete());
-function fail(e){console.error(e);if(e&&e.code==='resource-exhausted')toast('עברתם את המכסה היומית החינמית. נסו שוב מחר');else if(e&&e.code==='permission-denied')toast('אין לך הרשאה לפעולה הזו');else if(e&&e.code==='unavailable')toast('אין חיבור לאינטרנט. השינוי יישמר כשהחיבור יחזור');else toast('השמירה נכשלה, נסה שוב')}
+function fail(e){console.error(e);if(e&&e.code==='resource-exhausted'){quotaOut();toast('המכסה היומית החינמית נגמרה – הפעולה לא נשמרה')}else if(e&&e.code==='permission-denied')toast('אין לך הרשאה לפעולה הזו');else if(e&&e.code==='unavailable')toast('אין חיבור לאינטרנט. השינוי יישמר כשהחיבור יחזור');else toast('השמירה נכשלה, נסה שוב')}
 function setReadOnly(){document.querySelectorAll('.writer').forEach(f=>f.hidden=true);document.body.classList.add('ro');S.ro=true;renderAll()}
 
 const GRADES=['ט','י','יא','יב'];
@@ -1995,7 +2004,7 @@ function renderSheet(){
   $('shStatus').innerHTML=`<div class="row"><span class="pill">${gradeLabel(s.grade)}</span>${s.room?`<span class="pill">חדר ${esc(s.room)}</span>`:''}${isOut(s.id)?`<span class="pill warn">${atHome(t)?'🏠 בבית':'בחוץ'} · ${esc(t.reason||'')}${t.long?' · עד '+fmtShort(t.to):t.backBy?' · חזרה '+when(t.backBy):''}</span>${has('out')&&!S.ro?`<button class="btn small" type="button" data-act="seOpen">✏️ ערוך ${t.long?'היעדרות':'יציאה'}</button><button class="btn small" type="button" data-act="back" data-id="${s.id}">חזר</button>`:''}`:(w=>`<span class="pill loc-${LOC[w].c}">${LOC[w].ic} ${w==='home'&&vacDay(ymd(new Date()))?'בבית · חופשה':LOC[w].t}</span>`)(whereNow(s.id))}${m&&!isOut(s.id)?`<span class="pill ${m.s==='p'?'ok':'bad'}">נוכחות הערב: ${m.s==='p'?'נוכח':'חסר'}</span>`:''}</div>`;
   const ns=S.notes.filter(x=>x.sid===s.id);
   $('shNotes').innerHTML=ns.length?`<div class="list">`+ns.map(n=>`<div class="note"><div class="row" style="justify-content:space-between"><span class="row" style="gap:6px"><span class="chip ${n.kind==='שבח'?'ok':''}" style="${n.kind==='שבח'?'':'background:var(--soft);color:var(--ink)'}">${esc(n.kind)}</span>${isBeh(n)?sevChip(n.sev)+(n.handled?'<span class="chip ok">טופל</span>':''):''} <span class="time">${when(n.at)} · ${esc(byName(n.by))}</span></span>${S.ro?'':`<button class="btn small" data-act="delNote" data-id="${n.id}">מחק</button>`}</div><p>${esc(n.text)}</p></div>`).join('')+`</div>`:`<div class="empty">אין הערות על ${esc(s.name)}.</div>`;
-  $('shMoves').innerHTML=moveList(S.moves.filter(x=>x.sid===s.id).slice(0,10),false);
+  $('shMoves').innerHTML=moveList(stuMoves(s.id).slice(0,10),false);mvHist(s.id);
   renderPraise(s);renderCard(s);renderStuSum(s.id);loadStuSum(s.id);
 }
 /* ---------- student card ---------- */
@@ -2907,7 +2916,25 @@ function subMarks(){
   if(unMarks)unMarks();if(!db)return;
   unMarks=db.collection('nightcount/'+S.night+'/marks').onSnapshot(snap=>{S.marks=new Map(snap.docs.filter(d=>d.id[0]!=='_').map(d=>[d.id,d.data()]));resolveNames(snap.docs.map(d=>d.data()));renderAll()},onErr);
 }
-function onErr(e){console.error(e);if(e&&e.code==='permission-denied')return;sys('חלק מהנתונים לא נטענו. בדקו את החיבור לאינטרנט ורעננו את הדף.')}
+function onErr(e){console.error(e);if(e&&e.code==='permission-denied')return;if(e&&e.code==='resource-exhausted'){quotaOut();return}sys('חלק מהנתונים לא נטענו. בדקו את החיבור לאינטרנט ורעננו את הדף.')}
+/* ---------- reads budget: Firebase free plan = 50,000 document reads a day (resets 10:00 Israel time) ---------- */
+S.mvHist=new Map();
+function stuMoves(id){const m=new Map();(S.moves||[]).filter(x=>x.sid===id).forEach(x=>m.set(x.id,x));(S.mvHist.get(id)||[]).forEach(x=>{if(!m.has(x.id))m.set(x.id,x)});return [...m.values()].sort((a,b)=>(b.at||0)-(a.at||0))}
+function mvHist(id){if(!db||S.mvHist.has(id))return;S.mvHist.set(id,[]);db.collection('moves').where('sid','==',id).get().then(q=>{S.mvHist.set(id,q.docs.map(d=>({id:d.id,...d.data()})));resolveNames(S.mvHist.get(id));if(S.sel===id)renderSheet()}).catch(()=>S.mvHist.delete(id))}
+function quotaOut(){S.quota=true;sys('⚠️ המכסה היומית החינמית של Firebase נגמרה. עד 10:00 בבוקר הנתונים לא מתעדכנים, ומה שרושמים עכשיו עלול לא להישמר – כדאי לרשום גם על דף.')}
+const UM={n:0,day:'',sent:-1,dev:(()=>{try{let d=localStorage.getItem('pn-dev');if(!d){d=Math.random().toString(36).slice(2,8);localStorage.setItem('pn-dev',d)}return d}catch{return 'x'}})()};
+function umAdd(k){if(!(k>0))return;const d=ymd(new Date());if(UM.day!==d){UM.day=d;UM.n=0;UM.sent=-1;try{const o=JSON.parse(localStorage.getItem('pn-um')||'{}');if(o.d===d)UM.n=o.n||0}catch{}}UM.n+=k;try{localStorage.setItem('pn-um',JSON.stringify({d,n:UM.n}))}catch{}}
+// counts what this device reads from the server (cached snapshots are free and not counted)
+function umWrap(){const F=firebase.firestore;const wrap=(P,isDoc)=>{const on=P.onSnapshot;P.onSnapshot=function(...a){const i=a.findIndex(x=>typeof x==='function'||(x&&typeof x.next==='function'));
+    if(i>=0){const f=a[i],fn=typeof f==='function'?f:f.next.bind(f),w=snap=>{try{if(!snap.metadata.fromCache)umAdd(isDoc?1:snap.docChanges().length||0)}catch{}return fn(snap)};a[i]=typeof f==='function'?w:{...f,next:w}}return on.apply(this,a)};
+  const g=P.get;P.get=function(...a){return g.apply(this,a).then(r=>{try{if(!r.metadata.fromCache)umAdd(isDoc?1:Math.max(1,r.size))}catch{}return r})}};
+  try{wrap(F.Query.prototype,false);wrap(F.DocumentReference.prototype,true)}catch(e){console.warn('meter',e)}}
+function umFlush(){if(!db||!S.access||!S.me||!UM.day||UM.n===UM.sent)return;const n=UM.n;
+  db.doc('usage/'+UM.day).set({[S.me+'_'+UM.dev]:{n,u:S.me,nm:S.myName||'',dev:uaTxt(navigator.userAgent),at:Date.now()}},{merge:true}).then(()=>{UM.sent=n}).catch(()=>{})}
+setInterval(umFlush,10*60000);document.addEventListener('visibilitychange',()=>{if(document.hidden)umFlush()});
+function subUsage(){if(!S.owner||S.unUse)return;S.unUse=1;const d=ymd(new Date());S.subs.push(db.doc('usage/'+d).onSnapshot(x=>{S.usage=x.exists?x.data():{};renderUseWarn();if(S.tab==='staff')renderSec()},()=>{}))}
+const useTotal=()=>Object.values(S.usage||{}).reduce((a,x)=>a+(+x?.n||0),0)+2500; // + the alerts server, about 2,500 a day
+function renderUseWarn(){if(!S.owner||S.quota)return;const t=useTotal();if(t>=35000)sys(`⚠️ היום כבר נוצלו בערך ${t.toLocaleString('he-IL')} מתוך 50,000 הקריאות החינמיות של Firebase. אם המכסה תיגמר, הנתונים יפסיקו להתעדכן עד 10:00 בבוקר.`)}
 function sys(msg){const n=$('sysNote');n.textContent=msg;n.hidden=!msg}
 
 /* ---------- school calendar (תשפ"ז) ---------- */
@@ -3359,7 +3386,7 @@ function renderStuExtra(sid,c){const el=$('shExtra');if(!el)return;const s=S.stu
   // timeline
   const T=[];(S.notes||[]).filter(n=>n.sid===sid&&(has('notes')||has('mgr'))).forEach(n=>T.push([n.at,n.kind==='שבח'?'var(--ok)':n.imp||sevOf(n)>=3?'var(--bad)':'var(--warn)',(n.imp?'⚠ ':'')+String(n.text||''),n.byName||byName(n.by)]));
   for(const a of S.clAtt.values()){const cm=(a.came||[]).includes(sid),ab=!cm&&(a.absent||[]).includes(sid);if(cm||ab)T.push([new Date(a.date+'T'+(a.from||'16:00')).getTime(),cm?'var(--accent)':'var(--warn)',(cm?'השתתף בחוג ':'לא הגיע לחוג ')+(a.emo?a.emo+' ':'')+(a.name||''),a.byName||byName(a.by)])}
-  (S.moves||[]).filter(m=>m.sid===sid).forEach(m=>T.push([m.backAt||m.at,m.type==='out'?'var(--ap)':'var(--ok)',(m.type==='out'?'יצא':'חזר')+(m.reason?' · '+m.reason:''),byName(m.by)]));
+  stuMoves(sid).forEach(m=>T.push([m.backAt||m.at,m.type==='out'?'var(--ap)':'var(--ok)',(m.type==='out'?'יצא':'חזר')+(m.reason?' · '+m.reason:''),byName(m.by)]));
   c.D.forEach((k,i)=>{const e=c.ev2[i],m=c.mo2[i];if(e?.s==='a')T.push([e.at||new Date(k+'T20:00').getTime(),e.ap?'var(--ap)':'var(--bad)','חסר בנוכחות ערב'+(e.r?' ('+e.r+')':''),e.byName||byName(e.by)]);else if(e?.late)T.push([e.lt||e.at,'var(--warn)','הגיע באיחור לפנימייה'+(e.lt?' ב-'+hm(e.lt):'')+(e.r?' ('+e.r+')':''),e.byName||byName(e.by)]);
     if(m?.s==='no')T.push([m.at||new Date(k+'T08:00').getTime(),'var(--bad)','לא קם בבוקר',byName(m.by)]);else if(isLate(m))T.push([m.t||m.at,'var(--warn)','קם מאוחר ('+(m.t?hm(m.t):'')+(m.r?' · '+m.r:'')+')',byName(m.by)])});
   T.sort((x,y)=>y[0]-x[0]);
@@ -3460,14 +3487,37 @@ async function vcfSave(b){const V=(S.vcf||[]).filter(v=>v.on&&v.sid);if(!V.lengt
 async function phbLoad(){if(S.phbLd)return;if(S.phb&&Date.now()-S.phbAt<10*6e4)return;S.phbLd=1;try{const q=await db.collection('profiles').get();S.phb=new Map(q.docs.map(d=>[d.id,d.data()]));S.phbAt=Date.now()}catch(e){fail(e)}S.phbLd=0;renderPhb()}
 function phbRows(){const P=S.phb||new Map(),q=($('phbQ')?.value||'').trim().toLowerCase();return [...S.students.values()].filter(s=>!s.left&&inFilter(s)).sort((a,b)=>GRADES.indexOf(a.grade)-GRADES.indexOf(b.grade)||(a.name||'').localeCompare(b.name||'','he')).map(s=>({s,p:P.get(s.id)||{}}))
   .filter(({s,p})=>!q||[s.name,s.room,s.grade,p.fatherName,p.motherName,p.fatherPhone,p.motherPhone,p.phone].some(x=>String(x||'').toLowerCase().includes(q)))}
-/* ===== חתימה באצבע (כללי) ===== */
-function sigPad(cv,ph,clr){const cx=cv.getContext('2d');let dr=false,ink=false;cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.lineWidth=4;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#0B1B3A';
-  const pt=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
-  cv.addEventListener('pointerdown',e=>{dr=true;try{cv.setPointerCapture(e.pointerId)}catch{}const [x,y]=pt(e);cx.beginPath();cx.moveTo(x,y);ph.hidden=true});
-  cv.addEventListener('pointermove',e=>{if(!dr)return;const [x,y]=pt(e);cx.lineTo(x,y);cx.stroke();ink=true});
-  ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{dr=false}));
-  clr.onclick=()=>{cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);ink=false;ph.hidden=false};
-  return {inked:()=>ink,data:()=>{const c2=document.createElement('canvas');c2.width=300;c2.height=100;const k=c2.getContext('2d');k.fillStyle='#fff';k.fillRect(0,0,300,100);k.drawImage(cv,0,0,300,100);return c2.toDataURL('image/jpeg',.7)}}}
+/* ===== חתימה בסגנון עט (כללי): קו דק של עט כדורי, עובי משתנה לפי מהירות/לחץ, החלקה ===== */
+function sigPad(cv,ph,clr){const R=Math.min(3,Math.max(2,window.devicePixelRatio||2));
+  const fit=()=>{const r=cv.getBoundingClientRect();if(!r.width)return;const w=Math.round(r.width*R),h=Math.round(r.height*R);if(cv.width!==w||cv.height!==h){const old=ink?cv.toDataURL():null;cv.width=w;cv.height=h;if(old){const im=new Image();im.onload=()=>cx.drawImage(im,0,0,w,h);im.src=old}}};
+  const cx=cv.getContext('2d');let ink=false,dr=false,pts=[],lw=0;let mode=(()=>{try{return localStorage.getItem('pn-sigm')||'pen'}catch{return 'pen'}})();
+  const INK=()=>mode==='pen'?'#1B2A6B':'#0B1B3A';
+  const mb=cv.parentElement.querySelector('.sig-mode');const setMode=m=>{mode=m;try{localStorage.setItem('pn-sigm',m)}catch{}mb?.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)))};
+  mb?.addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b)setMode(b.dataset.m)});setMode(mode);
+  const pos=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height,t:e.timeStamp||performance.now(),p:e.pointerType==='pen'&&e.pressure>0?e.pressure:.5}};
+  const widthFor=(a,b)=>{const d=Math.hypot(b.x-a.x,b.y-a.y)/R,dt=Math.max(1,b.t-a.t),v=d/dt; // px per ms
+    if(mode==='finger')return 3.4*R;const base=Math.max(.75,Math.min(1.9,1.9-v*.9))*R*(.7+b.p*.6);return lw?lw*.6+base*.4:base};
+  const dot=q=>{cx.beginPath();cx.fillStyle=INK();cx.arc(q.x,q.y,(mode==='pen'?.9:1.7)*R,0,Math.PI*2);cx.fill()};
+  cv.style.touchAction='none';
+  cv.addEventListener('pointerdown',e=>{fit();dr=true;try{cv.setPointerCapture(e.pointerId)}catch{}const q=pos(e);pts=[q];lw=0;dot(q);ink=true;ph.hidden=true;e.preventDefault()});
+  cv.addEventListener('pointermove',e=>{if(!dr)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+    for(const ev of evs){const q=pos(ev),a=pts[pts.length-1];if(Math.hypot(q.x-a.x,q.y-a.y)<1.2*R)continue;pts.push(q);
+      if(pts.length===2){const [p0,p1]=pts;cx.beginPath();cx.moveTo(p0.x,p0.y);cx.lineTo((p0.x+p1.x)/2,(p0.y+p1.y)/2);cx.strokeStyle=INK();cx.lineWidth=widthFor(p0,p1);cx.lineCap='round';cx.stroke()}
+      if(pts.length>=3){const [p0,p1,p2]=pts.slice(-3),m1={x:(p0.x+p1.x)/2,y:(p0.y+p1.y)/2},m2={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2},w=widthFor(p1,p2);
+        cx.beginPath();cx.moveTo(m1.x,m1.y);cx.quadraticCurveTo(p1.x,p1.y,m2.x,m2.y);cx.strokeStyle=INK();cx.lineWidth=w;cx.lineCap='round';cx.lineJoin='round';cx.stroke();lw=w}}
+    e.preventDefault()});
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>cv.addEventListener(t,()=>{if(!dr)return;dr=false;if(pts.length===2){const [a,b2]=pts;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b2.x,b2.y);cx.strokeStyle=INK();cx.lineWidth=(mode==='pen'?1.3:3.4)*R;cx.lineCap='round';cx.stroke()}pts=[]}));
+  clr.onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);ink=false;ph.hidden=false};
+  requestAnimationFrame(fit);window.addEventListener('resize',fit);
+  // exported on white, trimmed around the ink, at most 450x150 (keeps the saved size small)
+  const data=()=>{const W=cv.width,H=cv.height,d=cx.getImageData(0,0,W,H).data;let x0=W,y0=H,x1=0,y1=0;
+    for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){if(d[(y*W+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+    if(x1<x0){x0=0;y0=0;x1=W;y1=H}const pad=12*R;x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(W,x1+pad);y1=Math.min(H,y1+pad);
+    const sw=x1-x0,sh=y1-y0,k=Math.min(450/sw,150/sh,1),c2=document.createElement('canvas');c2.width=Math.max(60,Math.round(sw*k));c2.height=Math.max(30,Math.round(sh*k));
+    const g=c2.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c2.width,c2.height);g.imageSmoothingQuality='high';g.drawImage(cv,x0,y0,sw,sh,0,0,c2.width,c2.height);
+    let u=c2.toDataURL('image/png');if(u.length>60000)u=c2.toDataURL('image/jpeg',.85);return u};
+  return {inked:()=>ink,data}}
+const SIG_BOX=(id,lbl)=>`<div class="sig-lbl">${lbl} *</div><div class="pa-sig pen"><canvas id="${id}" aria-label="אזור חתימה: חתמו כאן"></canvas><span class="sig-x" aria-hidden="true">✕</span><span class="sig-line" aria-hidden="true"></span><span class="ph" id="${id}Ph">חתמו כאן</span><div class="sig-mode" role="group" aria-label="סוג הקו"><button type="button" data-m="pen" aria-pressed="true">✒️ עט</button><button type="button" data-m="finger" aria-pressed="false">👆 אצבע</button></div><button class="btn small x" type="button" id="${id}X">ניקוי</button></div>`;
 
 /* ===== מסמך אישור הורים (לכל סוגי האישורים) ===== */
 const uaTxt=u=>{u=String(u||'');if(!u)return '';const os=/iPhone|iPad/.test(u)?'iPhone/iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac OS/.test(u)?'Mac':'אחר';const br=/SamsungBrowser/.test(u)?'Samsung Internet':/CriOS|Chrome/.test(u)?'Chrome':/Safari/.test(u)?'Safari':/Firefox/.test(u)?'Firefox':'';return os+(br?' · '+br:'')};
@@ -4016,7 +4066,7 @@ async function hrPage(tok){const v=document.createElement('main');v.id='paView';
      <label class="hr-l">איך יצא<select id="hrHow"><option>ההורים אוספים</option><option value="הסעה אחרת" data-esc="1">מישהו אחר אוסף (מלווה)</option><option>תחבורה ציבורית</option><option>הסעה אחרת</option></select></label>
      <div id="hrEsc" hidden style="display:grid;gap:8px"><label class="hr-l">שם המלווה<input id="hrEsN" maxlength="40" autocomplete="off"></label><label class="hr-l">טלפון המלווה<input id="hrEsP" type="tel" inputmode="tel" maxlength="20" autocomplete="off"></label></div>
      <label class="hr-l">הערה (לא חובה)<textarea id="hrNote" maxlength="280" rows="2"></textarea></label>
-     <div><div style="font-weight:700;margin-bottom:4px">חתימת ההורה *</div><div class="pa-sig"><canvas id="hrSig" width="600" height="200" aria-label="חתמו כאן באצבע"></canvas><span class="ph" id="hrSigPh">חתמו כאן באצבע</span><button class="btn small x" type="button" id="hrSigX">נקה</button></div><div class="pa-decl">בחתימתי אני מבקש/ת ומאשר/ת את יציאת הילד מהפנימייה כמפורט למעלה, ומקבל/ת אחריות עליו בזמן היציאה.</div></div>
+     <div>${SIG_BOX('hrSig','חתימת ההורה')}<div class="pa-decl">בחתימתי אני מבקש/ת ומאשר/ת את יציאת הילד מהפנימייה כמפורט למעלה, ומקבל/ת אחריות עליו בזמן היציאה.</div></div>
      <div id="hrErr" class="notice" hidden></div>
      <button class="btn primary" type="submit" id="hrSend">שליחת הבקשה למנהל הפנימייה</button></form><div id="hrHist" style="display:grid;gap:8px"></div>`);
     const SG=sigPad($('hrSig'),$('hrSigPh'),$('hrSigX'));
@@ -4025,7 +4075,7 @@ async function hrPage(tok){const v=document.createElement('main');v.id='paView';
       if(!(f>0&&to>0))return err('נא למלא מתי לצאת ומתי לחזור');if(to<=f)return err('שעת החזרה צריכה להיות אחרי שעת היציאה');if(f<Date.now()-2*36e5)return err('שעת היציאה כבר עברה');
       if(String($('hrP').value).replace(/\D/g,'').length<9)return err('נא לכתוב מספר טלפון מלא');
       const esc2=isEsc()?{n:$('hrEsN').value.trim().slice(0,40),p:$('hrEsP').value.trim().slice(0,20)}:null;if(esc2&&!esc2.n)return err('נא לכתוב את שם המלווה');if(esc2&&esc2.p.replace(/\D/g,'').length<9)return err('נא לכתוב טלפון מלא של המלווה');
-      if(!SG.inked())return err('נא לחתום באצבע במסגרת החתימה');
+      if(!SG.inked())return err('נא לחתום במסגרת החתימה');
       const kids=fam?TT.filter(x=>[...v.querySelectorAll('.hrKid:checked')].some(c=>c.value===x.tok)):[{...t,tok}];if(!kids.length)return err('סמנו עבור מי מהילדים הבקשה');
       const d={tok:kids[0].tok,sid:kids[0].sid,first:kids[0].first||'',pName:$('hrN').value.trim().slice(0,50),rel:(v.querySelector('[name=hrRel]:checked')||{}).value||'',phone:$('hrP').value.trim().slice(0,20),from:f,to,reason:$('hrR').value,how:$('hrHow').value,note:((esc2?`מלווה: ${esc2.n}, ${esc2.p}`:'')+(esc2&&$('hrNote').value.trim()?' · ':'')+$('hrNote').value.trim()).slice(0,280),at:Date.now(),status:'pending',sig:SG.data(),ua:String(navigator.userAgent||'').slice(0,200)};
       $('hrSend').disabled=true;try{for(const k of kids){const id=rid();await db.doc('hreq/'+id).set({...d,tok:k.tok,sid:k.sid,first:k.first||''});mine.push(id)}try{localStorage.setItem(K,JSON.stringify(mine.slice(-10)))}catch{}
@@ -4146,22 +4196,16 @@ async function paPage(tok){const v=document.createElement('main');v.id='paView';
         <textarea id="paHN" rows="2" maxlength="300" placeholder="הערות: מגבלות, תרופות, רגישויות"></textarea></fieldset>
       ${d.water?`<label class="rd"><input type="checkbox" id="paSwim"> אני מאשר/ת ש${fn} יודע לשחות.</label>`:''}
       ${d.night?`<div class="pa-decl" style="color:var(--ink)">🌙 הפעילות מתקיימת בשעות הערב/הלילה. אישורכם מהווה אישור להשתתפות ${fn} בפעילות הלילה.</div>`:''}`:''}
-      <div><div style="font-weight:700;margin-bottom:4px">חתימה *</div><div class="pa-sig"><canvas id="paSig" width="600" height="200" aria-label="חתמו כאן באצבע"></canvas><span class="ph" id="paSigPh">חתמו כאן באצבע</span><button class="btn small x" type="button" id="paSigX">נקה</button></div></div>
+      <div>${SIG_BOX('paSig','חתימת ההורה')}</div>
       <div class="pa-decl">בחתימתי אני מאשר/ת ${G?`את השתתפות ${fn} בפעילות המתוארת למעלה, ומצהיר/ה שהפרטים בהצהרת הבריאות נכונים`:`את יציאת ${fn} כמתואר למעלה`}. התשובה נשמרת עם התאריך והשעה.</div>
       <div class="pa-err" id="paErr" hidden></div></div>
       <div class="pa-btns"><button class="btn primary" type="button" id="paYes">✓ אני מאשר/ת ${G?'השתתפות':'את היציאה'}</button><button class="btn" type="button" id="paNo">✗ לא מאשר/ת</button></div>`);
-    const cv=$('paSig'),cx=cv.getContext('2d');let dr=false,inked=false;cx.lineWidth=4;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#0B1B3A';
-    const pt=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
-    cv.addEventListener('pointerdown',e=>{dr=true;cv.setPointerCapture(e.pointerId);const [x,y]=pt(e);cx.beginPath();cx.moveTo(x,y);$('paSigPh').hidden=true});
-    cv.addEventListener('pointermove',e=>{if(!dr)return;const [x,y]=pt(e);cx.lineTo(x,y);cx.stroke();inked=true});
-    ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{dr=false}));
-    $('paSigX').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);inked=false;$('paSigPh').hidden=false};
-    const sigData=()=>{let u=cv.toDataURL('image/png');if(u.length>58000){const c2=document.createElement('canvas');c2.width=300;c2.height=100;const k=c2.getContext('2d');k.fillStyle='#fff';k.fillRect(0,0,300,100);k.drawImage(cv,0,0,300,100);u=c2.toDataURL('image/jpeg',.6)}return u};
+    const SGp=sigPad($('paSig'),$('paSigPh'),$('paSigX'));
     const err=m=>{const e=$('paErr');e.textContent=m;e.hidden=!m;if(m)e.scrollIntoView({block:'center'})};
     const go=async st=>{const n=($('paName').value||'').trim().slice(0,40),rel=$('paRel').value,hv=G?(v.querySelector('input[name=paH]:checked')?.value||''):'',hn=G?($('paHN').value||'').trim().slice(0,300):'';
-      if(n.length<2){err('כתבו שם מלא');return}if(st==='ok'&&G&&!hv){err('סמנו את הצהרת הבריאות');return}if(st==='ok'&&G&&hv==='lim'&&!hn){err('פרטו את המגבלות בשדה ההערות');return}if(st==='ok'&&!inked){err('חתמו באצבע במסגרת');return}
+      if(n.length<2){err('כתבו שם מלא');return}if(st==='ok'&&G&&!hv){err('סמנו את הצהרת הבריאות');return}if(st==='ok'&&G&&hv==='lim'&&!hn){err('פרטו את המגבלות בשדה ההערות');return}if(st==='ok'&&!SGp.inked()){err('נא לחתום במסגרת החתימה');return}
       if(st==='ok'&&hv==='no')st='no';err('');
-      const u={status:st,pName:n,pAt:Date.now(),rel,ua:String(navigator.userAgent||'').slice(0,200)};if(inked)u.sig=sigData();if(G){u.health=hv;u.hNote=hn;if(d.water)u.swim=!!$('paSwim')?.checked}
+      const u={status:st,pName:n,pAt:Date.now(),rel,ua:String(navigator.userAgent||'').slice(0,200)};if(SGp.inked())u.sig=SGp.data();if(G){u.health=hv;u.hNote=hn;if(d.water)u.swim=!!$('paSwim')?.checked}
       v.querySelectorAll('button').forEach(x=>x.disabled=true);try{await db.doc('pappr/'+tok).update(u);d={...d,...u};show()}catch(e){box('<h1>לא הצלחנו לשמור</h1><p>בדקו את החיבור לאינטרנט ונסו שוב, או התקשרו לצוות הפנימייה.</p><button class="btn" type="button" onclick="location.reload()">נסו שוב</button>')}};
     $('paYes').onclick=()=>go('ok');$('paNo').onclick=()=>go('no')};
   show()}
@@ -5360,7 +5404,7 @@ $('newStaff').addEventListener('submit',async e=>{e.preventDefault();if(!S.owner
 });
 
 /* ---------- Firebase: data ---------- */
-function unsubAll(){S.subs.forEach(f=>{try{f()}catch{}});S.subs=[];S.unDir=0;S.unEm=S.unLog=S.unMt=S.unLn=S.unShab=S.unAc=S.unCl=S.unPa=S.unFix=0;S.paLoaded=false;S.clSub=null;S.unPu=null;S.unDish=0;S.mtLoaded=S.lnLoaded=false;if(unMarks){unMarks();unMarks=null}if(S.unWake){S.unWake();S.unWake=null}if(S.unPrev){S.unPrev();S.unPrev=null}}
+function unsubAll(){S.subs.forEach(f=>{try{f()}catch{}});S.subs=[];S.unDir=0;S.unEm=S.unLog=S.unMt=S.unLn=S.unShab=S.unAc=S.unCl=S.unPa=S.unFix=S.unUse=0;S.paLoaded=false;S.clSub=null;S.unPu=null;S.unDish=0;S.mtLoaded=S.lnLoaded=false;if(unMarks){unMarks();unMarks=null}if(S.unWake){S.unWake();S.unWake=null}if(S.unPrev){S.unPrev();S.unPrev=null}}
 function subscribeAll(){
   unsubAll();S.unMt=S.unLn=S.unShab=S.unHr=S.unGst=null;if(!S.access)return;setTimeout(()=>{subMt();if(has('learn'))subLn();subCl();subPa();subHr();subGst()},0);
   const timer=setTimeout(()=>{if(!S.ready){S.ready=true;sys('לא ניתן להתחבר לנתונים כרגע. ייתכן שמה שמוצג אינו מעודכן.');renderAll()}},10000);
@@ -5369,7 +5413,7 @@ function subscribeAll(){
   if(has('notes')||has('mgr'))S.subs.push(db.collection('notes').orderBy('at','desc').limit(500).onSnapshot(snap=>{S.notes=snap.docs.map(d=>({id:d.id,...d.data()}));
     if(S.mgr)snap.docChanges().forEach(ch=>{if(ch.type!=='added')return;const n=ch.doc.data();if(n.kind==='התנהגות'&&n.at>S.loadAt&&n.by!==S.me){showLive(n);notifyNote({...n,id:ch.doc.id})}});resolveNames(S.notes);renderAll()},onErr));
   else S.notes=[];
-  S.subs.push(db.collection('moves').orderBy('at','desc').limit(300).onSnapshot(snap=>{S.moves=snap.docs.map(d=>({id:d.id,...d.data()}));resolveNames(S.moves);renderAll()},onErr));
+  S.subs.push(db.collection('moves').where('at','>=',Date.now()-45*864e5).orderBy('at','desc').limit(300).onSnapshot(snap=>{S.moves=snap.docs.map(d=>({id:d.id,...d.data()}));resolveNames(S.moves);renderAll()},onErr));
   S.subs.push(db.doc('schedule/week').onSnapshot(d=>{S.sched=d.exists?d.data():null;renderSched();renderHome()},onErr));
   S.subs.push(db.doc('settings/roster').onSnapshot(d=>{S.roster=d.exists?d.data():{};renderRoster();renderHome();if(S.tab==='count')renderCount();if(S.tab==='morn')renderMorn();if(S.tab==='lights')renderLights()},()=>{}));
   S.subs.push(db.doc('settings/push').onSnapshot(d=>{const x=d.exists?d.data():{};S.push=x;pushSync();if(S.tab==='staff')renderSec()},()=>{}));
@@ -5393,7 +5437,7 @@ function subscribeAll(){
   else S.profiles=new Map();
   S.photos=new Map();
   if(S.owner)S.subs.push(db.collection('staff').onSnapshot(snap=>{S.staff=snap.docs.map(d=>({id:d.id,...d.data()}));S.staff.forEach(s=>S.names[s.id]=s.name||s.username);renderStaff()},onErr));
-  subMarks();subWake();
+  subMarks();subWake();if(S.owner)setTimeout(subUsage,3000);
 }
 function subMarks(){
   if(unMarks)unMarks();unMarks=null;if(!db||!S.access)return;
@@ -5616,6 +5660,10 @@ function renderSec(){const el=$('secBody');if(!el||!S.owner)return;const c=S.sec
    +row('🔑 כניסה מחדש עם סיסמה','כל כמה זמן לבקש שוב שם משתמש וסיסמה, גם אם הטלפון לא התנתק',seg('days',[[7,'שבוע'],[30,'חודש'],[90,'3 חודשים'],[0,'אף פעם']]))
    +row('🔔 התראה כשתלמיד לא חוזר בזמן','נשלחת גם כשהאפליקציה סגורה: למי שהוציא את התלמיד, לתורנים במשמרת ולהנהלה. אם עדיין לא חזר – תזכורת כל חצי שעה (עד 3 פעמים). '+(S.push?.lastRun?`השרת בדק לאחרונה ${agoMin(S.push.lastRun)} · ${S.push.devices||0} מכשירים רשומים`:'השרת עדיין לא הופעל'),seg('lateGrace',[[0,'מיד'],[10,'אחרי 10 ד׳'],[20,'אחרי 20 ד׳'],[30,'אחרי 30 ד׳']]))
    +row('🪪 הסתרת מספרי ת״ז','מספרי תעודת זהות מוצגים חלקית (•••••123), ונחשפים רק בהקשה',seg('mask',[[1,'מוסתר'],[0,'גלוי']]))
+   +(()=>{subUsage();const L=Object.values(S.usage||{}).filter(x=>x&&x.n).sort((a,b)=>b.n-a.n),t=useTotal(),pct=Math.min(100,Math.round(t/500));
+      return `<div class="pf-row"><b>📊 שימוש היום במכסה החינמית של Firebase</b><span class="muted">בערך ${t.toLocaleString('he-IL')} מתוך 50,000 קריאות (${pct}%). המכסה מתאפסת כל יום ב-10:00. כולל בערך 2,500 של שרת ההתראות.</span>
+       <div style="height:10px;border-radius:6px;background:var(--soft);overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct>=80?'var(--bad)':pct>=60?'var(--warn)':'var(--ok)'}"></div></div>
+       ${L.length?`<div style="display:grid;gap:4px;font-size:.88rem">${L.map(x=>`<div class="row" style="justify-content:space-between"><span>${esc(x.nm||'')} · <span class="muted">${esc(x.dev||'')}</span></span><b>${(+x.n).toLocaleString('he-IL')}</b></div>`).join('')}</div>`:'<span class="muted" style="font-size:.85rem">עוד אין נתונים להיום – המכשירים מדווחים כל 10 דקות.</span>'}</div>`})()
    +`<span class="muted" style="font-size:.85rem">עוד שכבות הגנה שכבר פועלות: כל עובד נכנס עם שם משתמש וסיסמה משלו, רואה רק את מה שהרשאות שלו מאפשרות, והכול נרשם ביומן הפעילות. כשעובד עוזב – השביתו אותו ברשימת הצוות והגישה שלו נחסמת מיד. ביציאה מהחשבון נמחקים מהמכשיר גם הנתונים השמורים לעבודה בלי אינטרנט.</span>`}
 const PA=(()=>{try{return new URLSearchParams(location.search).get('pa')}catch{return null}})();
 function start(){
@@ -5631,7 +5679,7 @@ function start(){
   applyPerms();
   if(!window.firebase||!FIREBASE_CONFIG.apiKey||/PASTE/.test(FIREBASE_CONFIG.apiKey)){S.permReady=true;S.na='config';applyPerms();return}
   firebase.initializeApp(FIREBASE_CONFIG);
-  auth=firebase.auth();db=firebase.firestore();
+  auth=firebase.auth();umWrap();db=firebase.firestore();
   if(PA){paPage(PA);return}
   if(HR){hrPage(HR);return}
   if(FIXQ){fixPage(FIXQ);return}
