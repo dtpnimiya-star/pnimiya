@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-12-21-100";
+const APP_VERSION = "2026-12-22-101";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -2919,6 +2919,18 @@ function subMarks(){
 function onErr(e){console.error(e);if(e&&e.code==='permission-denied')return;if(e&&e.code==='resource-exhausted'){quotaOut();return}sys('חלק מהנתונים לא נטענו. בדקו את החיבור לאינטרנט ורעננו את הדף.')}
 /* ---------- reads budget: Firebase free plan = 50,000 document reads a day (resets 10:00 Israel time) ---------- */
 S.mvHist=new Map();
+/* past days do not change: keep each day's morning/night marks on the device and read from the server only the last 3 days */
+const DC={key:'pn-dc1',m:null,dirty:0};
+function dcMap(){if(!DC.m){try{DC.m=JSON.parse(localStorage.getItem(DC.key)||'{}')}catch{DC.m={}}if(!DC.m._t||Date.now()-DC.m._t>7*864e5)DC.m={_t:Date.now()}}return DC.m} // refreshed weekly, in case an old day was corrected
+const dcFinal=day=>day<=addD(ymd(new Date()),-3);
+function dcSave(){if(!DC.dirty)return;DC.dirty=0;const m=dcMap(),cut=addD(ymd(new Date()),-70);for(const k of Object.keys(m))if(k!=='_t'&&k.split('|')[1]<cut)delete m[k];
+  try{localStorage.setItem(DC.key,JSON.stringify(m))}catch{try{localStorage.removeItem(DC.key)}catch{}DC.m={}}}
+async function dayMarks(coll,day){const m=dcMap(),k=coll+'|'+day;if(m[k])return new Map(m[k]);
+  const q=await Promise.race([db.collection(coll+'/'+day+'/marks').get(),new Promise((_,j)=>setTimeout(()=>j('timeout'),15000))]);
+  const r=q.docs.filter(d=>d.id[0]!=='_').map(d=>[d.id,d.data()]);if(dcFinal(day)){m[k]=r;DC.dirty=1}return new Map(r)}
+async function dayMark(coll,day,sid){const m=dcMap(),k=coll+'|'+day;if(m[k]){const x=m[k].find(y=>y[0]===sid);return x?x[1]:null}
+  const k1=coll+'|'+day+'|'+sid;if(k1 in m)return m[k1];
+  const d=await db.doc(coll+'/'+day+'/marks/'+sid).get();const v=d.exists?d.data():null;if(dcFinal(day)){m[k1]=v;DC.dirty=1}return v}
 function stuMoves(id){const m=new Map();(S.moves||[]).filter(x=>x.sid===id).forEach(x=>m.set(x.id,x));(S.mvHist.get(id)||[]).forEach(x=>{if(!m.has(x.id))m.set(x.id,x)});return [...m.values()].sort((a,b)=>(b.at||0)-(a.at||0))}
 function mvHist(id){if(!db||S.mvHist.has(id))return;S.mvHist.set(id,[]);db.collection('moves').where('sid','==',id).get().then(q=>{S.mvHist.set(id,q.docs.map(d=>({id:d.id,...d.data()})));resolveNames(S.mvHist.get(id));if(S.sel===id)renderSheet()}).catch(()=>S.mvHist.delete(id))}
 function quotaOut(){S.quota=true;sys('⚠️ המכסה היומית החינמית של Firebase נגמרה. עד 10:00 בבוקר הנתונים לא מתעדכנים, ומה שרושמים עכשיו עלול לא להישמר – כדאי לרשום גם על דף.')}
@@ -3198,8 +3210,8 @@ function renderPraiseTop(){const el=$('praiseTop');if(!el)return;const ms=monthS
 async function loadTrends(force){if(!S.mgr||!db)return;const today=ymd(new Date());if(!force&&S.trendDay===today&&S.trend&&Date.now()-(S.trendAt||0)<20*6e4){renderTrends();return}
   if(S.trendBusy&&Date.now()-S.trendBusy<20000)return;S.trendBusy=Date.now();
   try{const days=[];for(let i=55;i>=0;i--)days.push(addD(today,-i));
-    const get=(c,k)=>Promise.race([db.collection(c+'/'+k+'/marks').get(),new Promise((_,j)=>setTimeout(()=>j('timeout'),15000))]).then(q=>new Map(q.docs.filter(d=>d.id[0]!=='_').map(d=>[d.id,d.data()]))).catch(()=>new Map());
-    const morn=await Promise.all(days.map(k=>get('morning',k)));const night=await Promise.all(days.slice(-31).map(k=>get('nightcount',k)));
+    const get=(c,k)=>dayMarks(c,k).catch(()=>new Map());
+    const morn=await Promise.all(days.map(k=>get('morning',k)));const night=await Promise.all(days.slice(-31).map(k=>get('nightcount',k)));dcSave();
     S.trend={days,morn,night};S.trendDay=today;S.trendAt=Date.now()}finally{S.trendBusy=false}
   renderTrends();renderPeriod();renderSM();renderMeet();renderWkEdu()}
 function renderTrends(){if(!S.trend||!$('trends'))return;const {days,morn}=S.trend,night=S.trend.night.slice(-14);
@@ -3329,9 +3341,9 @@ function markDone(el,done){const p=$(el);if(!p)return;p.classList.toggle('done',
 S.sumC=new Map();
 async function loadStuSum(sid){const today=ymd(new Date()),key=sid+'|'+today;if(S.sumC.has(key)){renderStuSum(sid);return}S.sumC.set(key,null);
   const d0=new Date();d0.setDate(1);const days=[];for(let k=ymd(d0);k<=today;k=addD(k,1))days.push(k);
-  const g=p=>db.doc(p).get().then(d=>d.exists?d.data():null).catch(()=>null);
+  const g=(c,k)=>dayMark(c,k,sid).catch(()=>null);
   const D=[];for(let i=41;i>=0;i--)D.push(addD(today,-i));
-  const [ev2,mo2]=await Promise.all([Promise.all(D.map(k=>g('nightcount/'+k+'/marks/'+sid))),Promise.all(D.map(k=>g('morning/'+k+'/marks/'+sid)))]);
+  const [ev2,mo2]=await Promise.all([Promise.all(D.map(k=>g('nightcount',k))),Promise.all(D.map(k=>g('morning',k)))]);dcSave();
   const ms=days[0],ev=D.map((k,i)=>k>=ms?ev2[i]:undefined).filter(x=>x!==undefined),mo=D.map((k,i)=>k>=ms?mo2[i]:undefined).filter(x=>x!==undefined);
   S.sumC.set(key,{ev,mo,D,ev2,mo2});renderStuSum(sid)}
 function renderStuSum(sid){const el=$('shSum');if(!el||S.sel!==sid)return;const c=S.sumC.get(sid+'|'+ymd(new Date()));
