@@ -50,6 +50,8 @@ async function main(){
   const [outQ,qD,secD]=await Promise.all([db.collection('status').where('state','==','out').get(),db.collection('pushq').get(),db.doc('settings/security').get()]);
   const sec=secD.data()||{},grace=(+sec.lateGrace||0)*M;
   const status=Object.fromEntries(outQ.docs.filter(d=>d.id[0]!=='_').map(d=>[d.id,d.data()]));
+  // once a day after 08:30: queue the morning report e-mails to the class educators
+  try{const mr=await require('./morning.js').runMorning(db,now,il,status);if(mr)console.log(JSON.stringify(mr))}catch(e){console.log('morning report error',e.message)}
   const lateKeys=Object.entries(status).filter(([,t])=>t.backBy&&!t.long&&now-t.backBy>=grace&&now-t.backBy<=LOOKBACK).map(([sid,t])=>sid+'_'+t.backBy);
   const logs={};for(const k of lateKeys){const d=await db.doc('pushlog/'+k).get();if(d.exists)logs[k]=d.data()}
   const due=lateKeys.some(k=>{const lg=logs[k];return !lg||(lg.n<MAX_SENDS&&now-lg.last>=REMIND_EVERY)});
@@ -69,5 +71,6 @@ async function main(){
   await db.doc('settings/push').set({pub:v.pub,lastRun:now,devices:subs.length-gone,...(sent?{lastSent:now}:{})},{merge:true});
   console.log(JSON.stringify({late:p.logW.length,messages:p.out.length,sent,removed:gone,devices:subs.length-gone,duty:p.duty.length}));
 }
-if(require.main===module)main().catch(e=>{console.error(e);process.exit(1)});
+// Firebase daily free quota used up: nothing can be read until 10:00 – end quietly (no failure e-mails every 5 minutes)
+if(require.main===module)main().catch(e=>{if(e&&(e.code===8||/RESOURCE_EXHAUSTED|Quota exceeded/.test(e.message||''))){console.log('Firebase daily quota is used up – skipping until it resets at 10:00');return}console.error(e);process.exit(1)});
 module.exports={plan,il,dutyNow};
