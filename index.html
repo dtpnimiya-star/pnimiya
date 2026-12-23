@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-12-23-103";
+const APP_VERSION = "2026-12-23-104";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -2043,7 +2043,9 @@ function renderCard(s){
   const par=(w,n,ph2,id2)=>`<div class="idc"><div class="idc-h">${IC.fam}<b>פרטי ${w}</b></div><div class="idc-b"><div class="idc-nm"><b>${esc(n||'—')}</b></div>
    <dl class="idg">${f('מספר ת״ז',id2?idMask(id2):'')}${f('טלפון',ph2?`<span dir="ltr">${esc(ph2)}</span>`:'')}${f('מייל הורים',p.parentEmail?mailLink(p.parentEmail):'')}${f('כתובת',esc(p.address||''),1)}</dl>
    ${waNum(ph2)||p.parentEmail?`<div class="idc-a">${p.parentEmail?`<a class="rb" href="mailto:${esc(p.parentEmail)}" title="מייל">${IC.mail}</a>`:''}${rbTel(ph2,n||w)}</div>`:''}</div></div>`;
-  $('shFam').innerHTML=famBox(p.fam)+par('אבא',p.fatherName,p.fatherPhone,p.fatherId)+par('אמא',p.motherName,p.motherPhone,p.motherId)+(ed?'<div><button class="pill-b" type="button" data-act="pfEdit">עריכת פרטי ההורים</button></div>':'')+waBox(s,p);
+  const mlKeep=S.mlOpen===s.id&&$('mlText')?{t:$('mlText').value,j:$('mlSubj').value,c:$('mlCc')?.checked}:null;
+  $('shFam').innerHTML=famBox(p.fam)+par('אבא',p.fatherName,p.fatherPhone,p.fatherId)+par('אמא',p.motherName,p.motherPhone,p.motherId)+(ed?'<div><button class="pill-b" type="button" data-act="pfEdit">עריכת פרטי ההורים</button></div>':'')+waBox(s,p)+mlBox(s,p);
+  if(mlKeep&&$('mlText')){$('mlText').value=mlKeep.t;$('mlSubj').value=mlKeep.j;if($('mlCc'))$('mlCc').checked=mlKeep.c}
 }
 const FAM_SEP=v=>/גרוש|פרוד/.test(v||'');
 function famN(v){v=String(v||'').trim();if(!v)return '';return /גרוש/.test(v)?'גרושים':/פרוד/.test(v)?'פרודים':/נשוא|ביחד/.test(v)?'נשואים':/אלמ/.test(v)?'אלמן/ה':/יחיד/.test(v)?'הורה יחיד':'אחר'}
@@ -2821,6 +2823,7 @@ document.addEventListener('click',async e=>{
     case'fuDone':{const sum=prompt('סיכום קצר של השיחה (לא חובה)','');if(sum===null)break;try{await db.doc('lateinc/'+b.dataset.id).update({'fu.done':true,'fu.sum':sum,'fu.at':Date.now(),'fu.byName':S.myName||''});toast('נשמר')}catch(e){fail(e)}break}
     case'pcNextDone':try{await db.doc('pcontact/'+b.dataset.id).update({nextDone:true})}catch(e){fail(e)}break;
     case'pcOpen':S.pcOpen=b.dataset.k;renderShX();break;
+    case'mlSend':mlSend(b);break;
     case'pcCancel':S.pcOpen=null;renderShX();break;
     case'pcSave':{const g=i=>($(i)?.value||'').trim(),hard=S.pcOpen==='hard',d={sid:S.sel,kind:hard?'hard':g('pcK'),with:g('pcWith'),sum:hard?'':g('pcSum'),facts:hard?g('pcF'):'',heard:hard?g('pcH'):'',agreed:g('pcA'),next:g('pcN'),nextDone:false,at:Date.now(),by:S.me,byName:S.myName||''};
       if(!(d.sum||d.facts||d.agreed)){toast('כתבו לפחות סיכום קצר');break}try{await db.collection('pcontact').add(d);S.pcOpen=null;toast('נשמר בתיק התלמיד')}catch(e){fail(e)}break}
@@ -3181,6 +3184,28 @@ function checkLateReturns(){try{lnRemind()}catch{}try{clRemind()}catch{}try{cons
   for(const s of S.students.values()){const t=S.status.get(s.id);if(t&&t.state==='out'&&t.backBy&&t.backBy<now&&now-t.backBy<12*36e5)
     notify('תלמיד לא חזר בזמן',`${s.name} היה אמור לחזור ב-${hm(t.backBy)}${t.reason?' ('+t.reason+')':''}`,'late-'+s.id+'-'+t.backBy)}}
 
+/* ---------- e-mail to parents (sent from the pnimiya Gmail account through mailq, optional copy to the class educator) ---------- */
+const mlEdu=s=>(S.settings?.educators||{})[s.grade]||'';
+function mlBody(k,s){const f=(s.firstName||String(s.name||'').split(' ')[0]),t=WA_T.find(x=>x[0]===k)||WA_T[0];let b=t[2](f);if(k==='back')b=f+' '+b;
+  return `שלום להורי התלמיד ${s.name||''},\n\n${b}\n\nבברכה,\n${S.myName||'צוות הפנימייה'}\nפנימיית דעת תבונות`}
+function mlBox(s,p){if(!p.parentEmail)return'';const k=S.mlT||'free',edu=mlEdu(s),f=(s.firstName||String(s.name||'').split(' ')[0]);
+  return `<details class="wa-box" id="mlBox"${S.mlOpen===s.id?' open':''}><summary style="cursor:pointer"><b>📧 מייל להורים</b> <span class="muted" style="font-size:.85rem" dir="ltr">${esc(p.parentEmail)}</span></summary>
+    <div style="display:grid;gap:8px;margin-top:8px">
+    <select id="mlSel" aria-label="סוג הודעה">${WA_T.map(([v,l])=>`<option value="${v}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>
+    <input id="mlSubj" maxlength="150" value="${esc('עדכון מהפנימייה – '+f)}" aria-label="נושא">
+    <textarea id="mlText" rows="7" maxlength="8000" aria-label="תוכן המייל">${esc(mlBody(k,s))}</textarea>
+    ${edu?`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="mlCc" checked> <span>העתק למחנך כיתה ${esc(s.grade)} <span class="muted" dir="ltr">(${esc(edu)})</span></span></label>`:`<span class="muted" style="font-size:.85rem">אין מייל למחנך של כיתה ${esc(s.grade||'')} (אפשר להוסיף במסך ההשכמה ← מיילים של המחנכים).</span>`}
+    <div class="row" style="gap:8px"><button class="btn small primary" type="button" data-act="mlSend">שליחת המייל</button></div>
+    <span class="muted" style="font-size:.85rem">המייל יוצא מהמייל של הפנימייה תוך כמה דקות, ונרשם בתיק התלמיד תחת "קשר עם הורים".</span></div></details>`}
+document.addEventListener('change',e=>{if(e.target.id!=='mlSel')return;S.mlT=e.target.value;const s=S.students.get(S.sel);if(s&&$('mlText'))$('mlText').value=mlBody(S.mlT,s)});
+document.addEventListener('toggle',e=>{if(e.target.id==='mlBox')S.mlOpen=e.target.open?S.sel:null},true);
+async function mlSend(b){const s=S.students.get(S.sel),p=S.profiles?.get(S.sel)||{};if(!s||!p.parentEmail)return;
+  const subject=($('mlSubj').value||'').trim(),text=($('mlText').value||'').trim(),cc=$('mlCc')?.checked?mlEdu(s):'';
+  if(!subject||!text){toast('צריך נושא ותוכן');return}
+  if(!confirm(`לשלוח את המייל להורים של ${s.name}?\nאל: ${p.parentEmail}${cc?'\nהעתק: '+cc:''}`))return;
+  b.disabled=true;try{await OW(db.collection('mailq').add({to:p.parentEmail,...(cc?{cc}:{}),subject,text,kind:'parent',at:Date.now(),by:S.me}));
+    db.collection('pcontact').add({sid:s.id,kind:'msg',with:'הורים (מייל)',sum:'נשלח מייל: '+subject+(cc?' (עותק למחנך)':''),facts:'',heard:'',agreed:'',next:'',nextDone:false,at:Date.now(),by:S.me,byName:S.myName||''}).catch(()=>{});
+    S.mlOpen=null;toast('המייל בדרך – יישלח תוך כמה דקות');renderSheet()}catch(e){fail(e)}finally{b.disabled=false}}
 /* ---------- WhatsApp to parents ---------- */
 const WA_T=[['back','חזר לפנימייה',f=>`חזר לפנימייה בשלום.`],['night','לא ישן בזמן / הפריע',f=>`רצינו לעדכן שאתמול בלילה ${f} לא הלך לישון בזמן והפריע לחבריו בחדר. נשמח אם תדברו איתו על כך.`],
   ['sick','לא מרגיש טוב',f=>`רצינו לעדכן ש${f} לא מרגיש טוב היום ונשאר לנוח. אנחנו עוקבים ונעדכן.`],['late','איחר להשכמה',f=>`רצינו לעדכן ש${f} איחר היום להשכמה ולתפילה. נשמח לחיזוק מהבית.`],
