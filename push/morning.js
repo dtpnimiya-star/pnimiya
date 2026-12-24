@@ -67,7 +67,7 @@ async function runMorning(db, now, il, statusOut) {
   const sentBefore = app.mrSent?.d === t.ymd ? { ...(app.mrSent.g || {}) } : {}, g2 = { ...sentBefore }, queued = [];
   for (const g of GRADES) {
     if (!E[g] || !texts[g] || sentBefore[g]) continue;                         // no educator, no students, or staff already sent it by hand
-    const to = [E[g], E.cc].filter(Boolean).join(',');
+    const to = [...new Set([E[g], ...String(E.cc || '').split(/[,;\s]+/)].map(x => String(x || '').trim().toLowerCase()).filter(x => x.includes('@')))].join(',');  // class educator + everyone on the copy list, no duplicates
     await db.collection('mailq').add({ to, subject: `דוח נוכחות בוקר – כיתה ${g} – ${fmtShort(t.ymd)}`, text: texts[g], kind: 'morning-auto', at: now, by: 'auto' });
     g2[g] = (g2[g] || 0) + 1; queued.push(g);
   }
