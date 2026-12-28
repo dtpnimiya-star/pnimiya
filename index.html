@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-12-28-107";
+const APP_VERSION = "2026-12-28-109";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -2671,6 +2671,12 @@ document.addEventListener('click',async e=>{
     case'clDay':{const t=ymd(new Date()),k=addD(S.clDate||t,+b.dataset.d);S.clDate=k>=t?'':k;renderClubs(true);break}
     case'clMk':b.disabled=true;await clMark(b.dataset.c,b.dataset.id,b.dataset.v);b.disabled=false;break;
     case'clAllC':{const x=S.cl.find(y=>y.id===b.dataset.c);if(!x)break;const k=S.clDate||ymd(new Date()),A=clAttOf(x.id,k)||{},ids=(x.sids||[]).filter(i=>S.students.has(i)&&!(A.came||[]).includes(i)&&!(A.absent||[]).includes(i));if(ids.length){await clWrite(x,k,{came:firebase.firestore.FieldValue.arrayUnion(...ids)});toast(ids.length+' סומנו כמשתתפים')}break}
+    case'clLnkOn':clLinkOn();break;
+    case'clLnkOff':clLinkOff();break;
+    case'clLnkCopy':try{await navigator.clipboard.writeText(clUrl(S.settings?.clTok||''));toast('הקישור הועתק')}catch{toast('לא הצלחתי להעתיק')}break;
+    case'clLnkWa':window.open('https://wa.me/?text='+encodeURIComponent(clLinkMsg()),'_blank');break;
+    case'clrOk':clrDecide(b.dataset.id,true,b);break;
+    case'clrNo':clrDecide(b.dataset.id,false,b);break;
     case'clOpen':S.clSel=b.dataset.c;S.clT='all';S.clG='';S.clQ='';S.clD.e=false;renderClubs(true);window.scrollTo({top:0,behavior:'smooth'});break;
     case'clG':S.clG=b.dataset.g;renderClubs(true);break;
     case'clSave':await clSave(b);break;
@@ -3957,7 +3963,7 @@ const pctTxt=(c,a)=>c+a?Math.round(c/(c+a)*100)+'%':'—';
 function subCl(){if(!db||S.unCl)return;S.unCl=1;
   S.subs.push(db.collection('clubs').onSnapshot(q=>{S.cl=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.name||'').localeCompare(b.name||'','he'));clRefresh()},onErr));
   S.subs.push(db.collection('clubAtt').where('date','>=',addD(ymd(new Date()),-200)).onSnapshot(q=>{S.clAtt=new Map(q.docs.map(d=>[d.id,{id:d.id,...d.data()}]));clRefresh()},onErr))}
-function clRefresh(){clearTimeout(S.clRT);S.clRT=setTimeout(()=>{renderClubs();if(S.tab==='home'){renderDay();renderHmCl()}if(S.sel)renderSheet()},60)}
+function clRefresh(){clearTimeout(S.clRT);S.clRT=setTimeout(()=>{clPubSync();renderClubs();if(S.tab==='home'){renderDay();renderHmCl()}if(S.sel)renderSheet()},60)}
 function clConf(sid,x){const out=[],a=toMin(x.from||'0:0'),b=toMin(x.to||'0:0'),D=clDays(x);
   S.cl.forEach(y=>{if(y.id===x.id||y.active===false||!(y.sids||[]).includes(sid))return;if(clDays(y).some(d=>D.includes(d))&&toMin(y.from||'0:0')<b&&toMin(y.to||'0:0')>a)out.push(y.name)});
   (S.lnSlots||[]).forEach(y=>{if((y.sids||[]).includes(sid)&&D.includes(y.day)&&toMin(y.from)<b&&toMin(y.to)>a)out.push('מרכז למידה – '+y.subject)});return out}
@@ -3992,7 +3998,7 @@ function clForm(x,p){x=x||{};const D=new Set(clDays(x));return `<div style="disp
   <label class="muted" style="display:grid;gap:4px;font-size:.9rem">מספר מקומות (0 = ללא הגבלה)<input type="number" id="${p}Cap" min="0" max="80" value="${x.cap??0}"></label>
   <div class="row" style="gap:6px"><button class="btn small primary" type="button" data-act="clSave" data-p="${p}" data-c="${x.id||''}">${x.id?'שמור שינויים':'הוסף חוג'}</button>${x.id?`<button class="btn small" type="button" data-act="clArch" data-c="${x.id}">${x.active===false?'החזר מהארכיון':'העבר לארכיון'}</button>`:''}</div></div>`}
 function clAll(){const can=canCl(),A=S.cl.filter(x=>x.active!==false),Ar=S.cl.filter(x=>x.active===false),x=S.cl.find(y=>y.id===S.clSel);
-  let h=`<div class="panel"><div class="row" style="gap:6px">${A.map(y=>`<button type="button" class="chipS" style="cursor:pointer;${y.id===S.clSel?'':'background:'+subjC(y.name)}" aria-pressed="${y.id===S.clSel}" data-act="clOpen" data-c="${y.id}">${esc(y.emo||'🎯')} ${esc(y.name)} <small class="muted">${(y.sids||[]).length}${y.cap?'/'+y.cap:''}</small></button>`).join('')||'<span class="muted">עוד אין חוגים.</span>'}</div>
+  let h=clLinkPanel()+`<div class="panel"><div class="row" style="gap:6px">${A.map(y=>`<button type="button" class="chipS" style="cursor:pointer;${y.id===S.clSel?'':'background:'+subjC(y.name)}" aria-pressed="${y.id===S.clSel}" data-act="clOpen" data-c="${y.id}">${esc(y.emo||'🎯')} ${esc(y.name)} <small class="muted">${(y.sids||[]).length}${y.cap?'/'+y.cap:''}</small></button>`).join('')||'<span class="muted">עוד אין חוגים.</span>'}</div>
    ${Ar.length?`<details style="margin-top:8px"><summary class="muted" style="cursor:pointer;font-size:.88rem">ארכיון (${Ar.length})</summary><div class="row" style="gap:6px;margin-top:6px">${Ar.map(y=>`<button type="button" class="chipS" style="cursor:pointer;opacity:.7" data-act="clOpen" data-c="${y.id}">${esc(y.emo||'')} ${esc(y.name)}</button>`).join('')}</div></details>`:''}
    ${can?`<details style="margin-top:10px" ${S.clD.n||!A.length?'open':''} ontoggle="S.clD.n=this.open"><summary style="font-weight:600;cursor:pointer">➕ חוג חדש</summary><div style="margin-top:8px">${clForm(null,'cln')}</div></details>`:''}</div>`;
   if(x){const reg=new Set(x.sids||[]),G=GRADES.filter(g=>allSorted().some(s=>s.grade===g)),q=S.clQ.trim();
@@ -4051,6 +4057,76 @@ document.addEventListener('change',async e=>{const t=e.target;
     try{await OW(db.doc('clubs/'+x.id).update({sids:firebase.firestore.FieldValue.arrayUnion(sid)}));toast('שובץ ל'+x.name+(cf.length?' · ⚠ מתנגש עם '+cf.join(', '):''))}catch(err){fail(err)}}});
 document.addEventListener('input',e=>{if(e.target.id!=='clQ')return;S.clQ=e.target.value;renderClubs(true);const q=$('clQ');if(q){q.focus();const n=q.value.length;try{q.setSelectionRange(n,n)}catch{}}});
 $('tab-clubs').addEventListener('focusout',()=>{if(S.clPend){S.clPend=0;setTimeout(()=>renderClubs(),80)}});
+/* ---------- club sign-up link for students (one shared link; requests wait for staff approval) ----------
+   clpub/{tok}: public list of active clubs (no student names), kept up to date by staff devices; clreq/{id}: a student's request. */
+const CLQ=(()=>{try{return new URLSearchParams(location.search).get('cl')}catch{return null}})();
+const clUrl=t=>SITE_URL+'?cl='+t;
+S.clReq=[];
+const clPubData=()=>S.cl.filter(x=>x.active!==false).map(x=>({id:x.id,name:x.name||'',emo:x.emo||'',days:clDays(x),from:x.from||'',to:x.to||'',place:x.place||'',leader:x.leader||'',cap:+x.cap||0,taken:(x.sids||[]).length})).sort((a,b)=>a.name.localeCompare(b.name,'he'));
+function clPubSync(){const tok=S.settings?.clTok;if(!tok||!canCl()||!S.cl.length)return;const L=clPubData(),j=JSON.stringify(L);if(j===S.clPubJ)return;
+  clearTimeout(S.clPubT);S.clPubT=setTimeout(async()=>{try{const d=await db.doc('clpub/'+tok).get();if(d.exists&&JSON.stringify(d.data().clubs||[])===j){S.clPubJ=j;return}
+    await db.doc('clpub/'+tok).set({on:true,clubs:L,at:Date.now()},{merge:true});S.clPubJ=j}catch(e){console.warn(e)}},1500)}
+function subClReq(){if(!db||S.unClReq||!canCl())return;S.unClReq=1;
+  S.subs.push(db.collection('clreq').where('at','>=',Date.now()-30*864e5).onSnapshot(q=>{const prev=new Set(S.clReq.map(x=>x.id));
+    S.clReq=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.at-a.at);
+    if(S.clReqLoaded)S.clReq.filter(x=>!prev.has(x.id)&&x.status==='pending').forEach(x=>toast(`🎯 בקשת הרשמה לחוג: ${x.name||''} (${(x.cn||[]).join(', ')})`));
+    S.clReqLoaded=true;if(S.tab==='clubs')renderClubs()},onErr))}
+const clNorm=t=>String(t||'').replace(/["'״׳\-]/g,' ').replace(/\s+/g,' ').trim();
+function clGuess(r){const n=clNorm(r.name),parts=n.split(' ').filter(Boolean);let best=null,sc=0;
+  for(const s of allSorted()){const sn=clNorm(s.name);let k=parts.filter(p=>p.length>1&&sn.includes(p)).length*2+(s.grade===r.grade?1:0);if(sn===n)k+=10;if(k>sc){sc=k;best=s}}return sc>=3?best:null}
+function clLinkPanel(){if(!canCl())return'';const tok=S.settings?.clTok,P=S.clReq.filter(x=>x.status==='pending'),D=S.clReq.filter(x=>x.status!=='pending'&&Date.now()-(x.dAt||x.at)<3*864e5);
+  const reqRow=r=>{const g=clGuess(r),opts=allSorted().filter(s=>!r.grade||s.grade===r.grade||s.id===g?.id);
+    return `<div class="item" style="flex-wrap:wrap;align-items:flex-start;gap:8px" data-clr="${r.id}"><div style="flex:1 1 200px;min-width:0"><b>${esc(r.name||'')}</b> <span class="muted">כיתה ${esc(r.grade||'?')} · ${when(r.at)}</span>
+      <div style="font-size:.92rem">${(r.clubs||[]).map((cid,i)=>{const x=S.cl.find(y=>y.id===cid),full=x&&x.cap&&(x.sids||[]).length>=x.cap;return `<label style="display:inline-flex;gap:4px;align-items:center;margin-inline-end:10px"><input type="checkbox" class="clrC" value="${esc(cid)}" ${x&&!full?'checked':''} ${x?'':'disabled'}> ${esc(x?(x.emo||'')+' '+x.name:(r.cn||[])[i]||'חוג שנמחק')}${full?' <span style="color:var(--bad)">(מלא)</span>':''}</label>`}).join('')}</div>
+      ${r.note?`<div class="muted" style="font-size:.88rem">הערה: ${esc(r.note)}</div>`:''}</div>
+     <div style="display:grid;gap:6px;flex:1 1 220px"><select class="clrS" aria-label="איזה תלמיד זה"><option value="">— בחרו את התלמיד —</option>${opts.map(s=>`<option value="${s.id}" ${g&&g.id===s.id?'selected':''}>${esc(s.name)} · ${esc(s.grade||'')}</option>`).join('')}</select>
+      <div class="row" style="gap:6px"><button class="btn small primary" type="button" data-act="clrOk" data-id="${r.id}">✓ אישור ושיבוץ</button><button class="btn small" type="button" data-act="clrNo" data-id="${r.id}">✗ דחייה</button></div></div></div>`};
+  return `<div class="panel" style="display:grid;gap:10px"><div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">🔗 קישור הרשמה לחוגים</h2>${P.length?`<span class="chip warn">${P.length} בקשות ממתינות</span>`:''}</div>
+    ${tok?`<span class="muted" style="font-size:.9rem">שלחו את הקישור לתלמידים. כל תלמיד כותב את שמו ובוחר חוגים, והבקשה מגיעה לכאן לאישור. בקישור לא מוצגים שמות של תלמידים.</span>
+      <input readonly dir="ltr" value="${esc(clUrl(tok))}" onclick="this.select()" aria-label="הקישור">
+      <div class="row" style="gap:6px"><button class="btn small primary" type="button" data-act="clLnkWa">שליחה בוואטסאפ</button><button class="btn small" type="button" data-act="clLnkCopy">העתקה</button><button class="btn small" type="button" data-act="clLnkOff">כיבוי הקישור</button></div>`
+     :`<span class="muted" style="font-size:.9rem">קישור אחד לכל התלמידים: כל אחד כותב את שמו ובוחר חוגים, ואתם מאשרים כאן. חוג שהתמלא יוצג כ"מלא".</span><div><button class="btn small primary" type="button" data-act="clLnkOn">יצירת קישור הרשמה</button></div>`}
+    ${P.length?`<div class="list">${P.map(reqRow).join('')}</div>`:tok?'<span class="muted" style="font-size:.88rem">אין בקשות ממתינות.</span>':''}
+    ${D.length?`<details><summary class="muted" style="cursor:pointer;font-size:.88rem">טופלו לאחרונה (${D.length})</summary><div style="display:grid;gap:4px;margin-top:6px;font-size:.9rem">${D.map(r=>`<div>${r.status==='ok'?'✓':'✗'} ${esc(r.name||'')} – ${esc((r.okN||r.cn||[]).join(', '))}${r.dByName?' · '+esc(r.dByName):''}</div>`).join('')}</div></details>`:''}</div>`}
+async function clrDecide(id,ok,b){const r=S.clReq.find(x=>x.id===id),row=document.querySelector(`[data-clr="${id}"]`);if(!r||!row)return;
+  if(!ok){if(!confirm(`לדחות את הבקשה של ${r.name}?`))return;try{await OW(db.doc('clreq/'+id).update({status:'no',dAt:Date.now(),dBy:S.me,dByName:S.myName||''}))}catch(e){fail(e)}return}
+  const sid=row.querySelector('.clrS').value,cids=[...row.querySelectorAll('.clrC:checked')].map(c=>c.value);if(!sid){toast('בחרו איזה תלמיד זה');return}if(!cids.length){toast('סמנו לפחות חוג אחד');return}
+  b.disabled=true;const FV=firebase.firestore.FieldValue,okN=[],full=[];
+  try{for(const cid of cids){const x=S.cl.find(y=>y.id===cid);if(!x)continue;if((x.sids||[]).includes(sid)){okN.push(x.name);continue}if(x.cap&&(x.sids||[]).length>=x.cap){full.push(x.name);continue}
+      await OW(db.doc('clubs/'+cid).update({sids:FV.arrayUnion(sid)}));okN.push(x.name)}
+    await OW(db.doc('clreq/'+id).update({status:okN.length?'ok':'no',sid,okN,dAt:Date.now(),dBy:S.me,dByName:S.myName||''}));
+    toast((okN.length?'✓ '+(S.students.get(sid)?.name||'')+' שובץ ל'+okN.join(', '):'לא שובץ')+(full.length?' · מלא: '+full.join(', '):''))}catch(e){fail(e)}finally{b.disabled=false}}
+async function clLinkOn(){const tok=rid();try{await OW(db.doc('clpub/'+tok).set({on:true,clubs:clPubData(),at:Date.now()}));await OW(db.doc('settings/app').set({clTok:tok},{merge:true}));S.clPubJ=JSON.stringify(clPubData());toast('הקישור נוצר')}catch(e){fail(e)}}
+async function clLinkOff(){const tok=S.settings?.clTok;if(!tok||!confirm('לכבות את הקישור? תלמידים שיפתחו אותו יראו שהוא לא פעיל. בקשות שכבר נשלחו יישארו כאן.'))return;
+  try{await OW(db.doc('clpub/'+tok).set({on:false},{merge:true}));await OW(db.doc('settings/app').set({clTok:null},{merge:true}));toast('הקישור כובה')}catch(e){fail(e)}}
+const clLinkMsg=()=>`הרשמה לחוגים בפנימייה 🎯\nבקישור אפשר לראות את כל החוגים ולהירשם. כותבים שם מלא וכיתה, בוחרים חוגים ושולחים – והצוות יאשר.\n${clUrl(S.settings?.clTok||'')}`;
+async function clPage(tok){const v=document.createElement('main');v.id='paView';document.body.appendChild(v);const logo=document.querySelector('.lg-logo')?.src||'';
+  const box=h=>{v.innerHTML=`<div class="pa-card" style="text-align:right">${logo?`<img src="${logo}" alt="" class="pa-logo">`:''}<div class="muted" style="font-size:.9rem;text-align:center">ישיבה לצעירים דעת תבונות · פנימייה</div>${h}</div>`};
+  box('<p style="text-align:center">טוען…</p>');let P=null;try{const d=await db.doc('clpub/'+tok).get();if(d.exists)P=d.data()}catch{}
+  if(!P||!P.on){box('<h1 style="text-align:center">הקישור אינו פעיל</h1><p>אפשר לבקש קישור חדש מצוות הפנימייה.</p>');return}
+  const L=P.clubs||[],left=x=>x.cap?Math.max(0,x.cap-(x.taken||0)):null,dn=x=>(x.days||[]).slice().sort().map(d=>DAYN[d]).join(', ');
+  const K='pn-clr-'+tok;let mine=[];try{mine=JSON.parse(localStorage.getItem(K)||'[]')}catch{}
+  const hist=async()=>{const el=$('clrHist');if(!el||!mine.length)return;const R=[];for(const id of mine.slice(-6).reverse()){try{const d=await db.doc('clreq/'+id).get();if(d.exists)R.push(d.data())}catch{}}
+    el.innerHTML=R.length?`<h2 style="font-size:1.05rem;margin:6px 0 0">הבקשות ששלחת</h2>`+R.map(x=>`<div class="pa-info" style="text-align:right"><b>${x.status==='ok'?'✓ אושרה':x.status==='no'?'✗ לא אושרה':'⏳ ממתינה לאישור'}</b> · ${esc(x.status==='ok'&&x.okN?.length?x.okN.join(', '):(x.cn||[]).join(', '))}</div>`).join(''):''};
+  const form=()=>{box(`<h1 style="text-align:center">🎯 הרשמה לחוגים</h1>
+    ${L.length?`<div style="display:grid;gap:8px">${L.map(x=>{const l=left(x),full=l===0;return `<label class="pa-info" style="display:flex;gap:10px;align-items:flex-start;text-align:right;${full?'opacity:.55':''}"><input type="checkbox" class="clrPick" value="${esc(x.id)}" data-n="${esc(x.name)}" ${full?'disabled':''} style="margin-top:4px">
+      <span style="display:grid;gap:2px"><b>${esc(x.emo||'🎯')} ${esc(x.name)}</b><span style="font-size:.9rem">ימי ${esc(dn(x)||'—')} · <bdi dir="ltr">${esc(x.from)}–${esc(x.to)}</bdi>${x.place?' · '+esc(x.place):''}</span>${x.leader?`<span class="muted" style="font-size:.85rem">מדריך: ${esc(x.leader)}</span>`:''}
+      <span style="font-size:.85rem;${full?'color:var(--bad);font-weight:700':'color:var(--muted)'}">${full?'החוג מלא':l!=null?'נשארו '+l+' מקומות':''}</span></span></label>`}).join('')}</div>`:'<p>עוד אין חוגים פעילים.</p>'}
+    ${L.length?`<form id="clrF" style="display:grid;gap:10px">
+     <label class="hr-l">שם מלא<input id="clrN" required maxlength="60" autocomplete="name"></label>
+     <label class="hr-l">כיתה<select id="clrG" required><option value="">בחר כיתה</option>${GRADES.map(g=>`<option>${g}</option>`).join('')}</select></label>
+     <label class="hr-l">הערה (לא חובה)<textarea id="clrNote" maxlength="300" rows="2"></textarea></label>
+     <div id="clrErr" class="notice" hidden></div>
+     <button class="btn primary" type="submit" id="clrSend">שליחת בקשת הרשמה</button></form>`:''}<div id="clrHist" style="display:grid;gap:8px"></div>`);
+    const f=$('clrF');if(f)f.onsubmit=async e=>{e.preventDefault();const err=m=>{$('clrErr').textContent=m;$('clrErr').hidden=false};
+      const pick=[...v.querySelectorAll('.clrPick:checked')];const name=$('clrN').value.trim(),grade=$('clrG').value;
+      if(!pick.length)return err('סמנו לפחות חוג אחד ברשימה למעלה');if(name.split(/\s+/).length<2)return err('נא לכתוב שם פרטי ושם משפחה');if(!grade)return err('נא לבחור כיתה');
+      const id=rid(),d={tok,name:name.slice(0,60),grade,clubs:pick.slice(0,8).map(c=>c.value),cn:pick.slice(0,8).map(c=>c.dataset.n.slice(0,60)),note:$('clrNote').value.trim().slice(0,300),at:Date.now(),status:'pending'};
+      $('clrSend').disabled=true;try{await db.doc('clreq/'+id).set(d);mine.push(id);try{localStorage.setItem(K,JSON.stringify(mine.slice(-10)))}catch{}
+        box(`<h1 style="text-align:center">✓ הבקשה נשלחה</h1><p>הבקשה שלך להירשם ל${esc(d.cn.join(', '))} הגיעה לצוות הפנימייה. אפשר לחזור לקישור הזה כדי לראות אם היא אושרה.</p><button class="btn" type="button" id="clrAgain">בקשה נוספת</button><div id="clrHist" style="display:grid;gap:8px"></div>`);$('clrAgain').onclick=form;hist()}
+      catch(x){$('clrSend').disabled=false;err('לא הצלחנו לשלוח. בדקו את החיבור לאינטרנט ונסו שוב.')}};
+    hist()};
+  form()}
 /* ---------- parent approval for exits ---------- */
 S.pa=[];S.paPh={};S.paPhL=new Set();S.hr=[];S.htok=new Map();
 const HR=(()=>{try{return new URLSearchParams(location.search).get('hr')}catch{return null}})();
@@ -4348,7 +4424,7 @@ function viewMode(){const n=nightPref(),t=S.theme||'auto';return n==='off'&&t===
 function viewBtn(){const b=$('vView');if(b){const m=viewMode();b.textContent=({light:'☀️ תצוגה: בהירה',dark:'🌙 תצוגה: כהה',auto:'🌓 תצוגה: אוטומטית'})[m];b.setAttribute('aria-pressed',m!=='auto')}}
 const nightPref=()=>{try{return localStorage.getItem('pn-night')||'auto'}catch{return 'auto'}};
 function inNight(){const n=new Date(),m=n.getHours()*60+n.getMinutes();let s=23*60;try{const L=lightsTimes();if(L.length)s=toMin(L[0][1]);else if(S.settings?.lightsBy)s=toMin(S.settings.lightsBy)}catch{}if(s<18*60)s+=24*60;const mm=m<360?m+1440:m;return mm>=s&&mm<1440+360}
-function applyNight(){const p=nightPref(),on=!(typeof PA!=='undefined'&&PA)&&!FIXQ&&!HR&&!S.tv&&(p==='on'||(p==='auto'&&inNight()));const was=document.documentElement.classList.contains('nightdim');
+function applyNight(){const p=nightPref(),on=!(typeof PA!=='undefined'&&PA)&&!FIXQ&&!HR&&!(typeof CLQ!=='undefined'&&CLQ)&&!S.tv&&(p==='on'||(p==='auto'&&inNight()));const was=document.documentElement.classList.contains('nightdim');
   document.documentElement.classList.toggle('nightdim',on);if(on)document.documentElement.dataset.theme='dark';else if(was)setTheme(S.theme||'auto');
   const b=$('vNight');if(b){b.textContent='🔦 סיור לילה: '+({auto:'אוטומטי',off:'כבוי',on:'פעיל'})[p];b.setAttribute('aria-pressed',on)}viewBtn()}
 setInterval(applyNight,60000);setTimeout(applyNight,1500);
@@ -5455,9 +5531,9 @@ $('newStaff').addEventListener('submit',async e=>{e.preventDefault();if(!S.owner
 });
 
 /* ---------- Firebase: data ---------- */
-function unsubAll(){S.subs.forEach(f=>{try{f()}catch{}});S.subs=[];S.unDir=0;S.unEm=S.unLog=S.unMt=S.unLn=S.unShab=S.unAc=S.unCl=S.unPa=S.unFix=S.unUse=0;S.paLoaded=false;S.clSub=null;S.unPu=null;S.unDish=0;S.mtLoaded=S.lnLoaded=false;if(unMarks){unMarks();unMarks=null}if(S.unWake){S.unWake();S.unWake=null}if(S.unPrev){S.unPrev();S.unPrev=null}}
+function unsubAll(){S.subs.forEach(f=>{try{f()}catch{}});S.subs=[];S.unDir=0;S.unEm=S.unLog=S.unMt=S.unLn=S.unShab=S.unAc=S.unCl=S.unClReq=S.unPa=S.unFix=S.unUse=0;S.paLoaded=false;S.clSub=null;S.unPu=null;S.unDish=0;S.mtLoaded=S.lnLoaded=false;if(unMarks){unMarks();unMarks=null}if(S.unWake){S.unWake();S.unWake=null}if(S.unPrev){S.unPrev();S.unPrev=null}}
 function subscribeAll(){
-  unsubAll();S.unMt=S.unLn=S.unShab=S.unHr=S.unGst=null;if(!S.access)return;setTimeout(()=>{subMt();if(has('learn'))subLn();subCl();subPa();subHr();subGst()},0);
+  unsubAll();S.unMt=S.unLn=S.unShab=S.unHr=S.unGst=null;if(!S.access)return;setTimeout(()=>{subMt();if(has('learn'))subLn();subCl();subClReq();subPa();subHr();subGst()},0);
   const timer=setTimeout(()=>{if(!S.ready){S.ready=true;sys('לא ניתן להתחבר לנתונים כרגע. ייתכן שמה שמוצג אינו מעודכן.');renderAll()}},10000);
   S.subs.push(db.collection('students').onSnapshot({includeMetadataChanges:true},snap=>{S.students=new SMap(snap.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(!snap.metadata.fromCache){S.ready=true;clearTimeout(timer);sys('')}renderAll()},e=>{clearTimeout(timer);S.ready=true;onErr(e);renderAll()}));
   S.subs.push(db.collection('status').onSnapshot(snap=>{S.status=new Map(snap.docs.filter(d=>d.id[0]!=='_').map(d=>[d.id,d.data()]));resolveNames(snap.docs.map(d=>d.data()));renderAll();setTimeout(lateCheck,0)},onErr));
@@ -5501,6 +5577,13 @@ function dayRoll(){if(!db||!S.access)return;const nk=nightKey(),td=ymd(new Date(
   if(S.nightAuto&&S.night!==nk){S.night=nk;$('nightDate').value=nk;S.marks=new Map();subMarks();renderAll()}
   if(S.mornAuto&&S.mornDate!==td){S.mornDate=td;S.mrN=null;document.querySelectorAll('[data-mrn]').forEach(t=>delete t.dataset.dirty);$('mornDate').value=td;S.wake=new Map();subWake();renderMorn()}}
 setInterval(dayRoll,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayRoll()});
+/* Save the free Firebase quota: when the app stays in the background (phone pocketed / left open overnight) stop all live data
+   connections after 3 minutes; reconnect the moment the app is opened again. A connection that keeps dropping in the
+   background otherwise re-downloads every list each time it reconnects. */
+let bgPauseT=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){clearTimeout(bgPauseT);bgPauseT=setTimeout(()=>{if(document.hidden&&S.access&&S.subs.length&&!S.tv){try{umFlush()}catch{}unsubAll();S.permKey=null;S.bgPaused=true}},3*60000)}
+  else{clearTimeout(bgPauseT);if(S.bgPaused){S.bgPaused=false;try{recompute()}catch(e){console.warn(e)}}}});
 const pendNote=()=>`<div class="notice" style="margin-bottom:8px">⏳ יש סימונים שעוד לא הגיעו לשרת ולא נראים אצל שאר הצוות. בדקו את החיבור לאינטרנט. הם יישלחו לבד כשהחיבור יחזור, אל תסגרו את האפליקציה.</div>`;
 function recompute(){
   const o=S.ownerDoc,me=S.selfDoc;
@@ -5732,6 +5815,7 @@ function start(){
   firebase.initializeApp(FIREBASE_CONFIG);
   auth=firebase.auth();umWrap();db=firebase.firestore();
   if(PA){paPage(PA);return}
+  if(CLQ){clPage(CLQ);return}
   if(HR){hrPage(HR);return}
   if(FIXQ){fixPage(FIXQ);return}
   window.addEventListener('load',()=>setTimeout(xlsxLoad,4000));
