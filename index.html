@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-12-28-109";
+const APP_VERSION = "2026-12-29-110";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -1189,6 +1189,8 @@ html[data-theme=dark] #lockBg{background:#0F1720;color:#E8EEF5}
           </form>
           <label class="row" style="gap:8px;margin-top:10px;align-items:center"><input type="checkbox" id="mrAutoIn"> <span>📧 שליחה אוטומטית של הדוח לכל מחנך ב-08:30 (בימים שהתלמידים בפנימייה)</span></label>
           <div id="mrAutoSt" class="muted" style="font-size:.85rem"></div>
+          <label class="row" style="gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap"><span>🔴 קימה בשעה הזאת ואחריה נחשבת <b>קימה מאוחרת חריגה</b>:</span><input type="time" id="excAtIn" value="09:00" style="width:auto"></label>
+          <div class="muted" style="font-size:.85rem">גם תלמיד שסומן "לא קם" וקם אחר כך נרשם כקימה מאוחרת חריגה – באדום בדוח למחנכים, בכרטיס התלמיד ובדוחות.</div>
         </details>
       </div>
     </details>
@@ -2137,7 +2139,11 @@ function renderMgr(){
 /* ---------- morning wake-up ---------- */
 const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const toMin=s=>{const [h,m]=String(s).split(':').map(Number);return h*60+m};
-const isLate=m=>!!(m&&m.s==='up'&&(m.late!=null?m.late:m.t&&toMin(hm(m.t))>toMin(S.wakeTarget||'07:00')));
+/* abnormally late wake-up ("קימה מאוחרת חריגה"): was marked "לא קם" and got up later, or got up at/after the threshold (default 09:00) */
+const excAt=()=>S.settings?.excAt||'09:00';
+const isExc=m=>!!(m&&m.s==='up'&&(m.wasNo||(m.t&&toMin(hm(m.t))>=toMin(excAt()))));
+const excTxt=m=>(m.wasNo?`סומן "לא קם"${m.noAt?' ב-'+hm(m.noAt):''}, `:'')+(m.t?'קם ב-'+hm(m.t):'קם מאוחר');
+const isLate=m=>!!(m&&m.s==='up'&&(isExc(m)||(m.late!=null?m.late:m.t&&toMin(hm(m.t))>toMin(S.wakeTarget||'07:00'))));
 const mrLateOn=()=>{try{return localStorage.getItem('pn-mrLate')==='1'}catch{return false}};
 const mrNNOn=()=>{try{return localStorage.getItem('pn-mrNN')!=='0'}catch{return true}};
 document.addEventListener('change',e=>{if(e.target.id!=='mrNNIn')return;try{localStorage.setItem('pn-mrNN',e.target.checked?'1':'0')}catch{}renderReport()});
@@ -2175,7 +2181,7 @@ function renderMorn(){
       const pn=S.prevNight.get(s.id);
       {const dm=dirMeta(s.id);if(dm)parts.push(dm)}
       if(isOut(s.id))parts.push(atHome(S.status.get(s.id))?(S.status.get(s.id).backBy?'חוזר '+when(S.status.get(s.id).backBy):''):'מחוץ לפנימייה');
-      else if(m)parts.push((isLate(m)?'קם מאוחר'+(m.t?' '+hm(m.t):'')+(m.r?' ('+m.r+')':''):({up:'קם בזמן',no:'לא קם',sick:'נשאר בחדר, חולה'})[m.s])+' · '+byName(m.by));
+      else if(m)parts.push((isExc(m)?'🔴 קימה מאוחרת חריגה – '+excTxt(m)+(m.r?' ('+m.r+')':''):isLate(m)?'קם מאוחר'+(m.t?' '+hm(m.t):'')+(m.r?' ('+m.r+')':''):({up:'קם בזמן',no:'לא קם',sick:'נשאר בחדר, חולה'})[m.s])+' · '+byName(m.by));
       else if(!pn)parts.push('לא נבדק בנוכחות הערב');
       if(!isOut(s.id)){const sn=paSoon(s.id);if(sn)parts.push('🚪 יוצא באישור '+when(paFrom(sn)))}
       const meta=parts.filter(Boolean).join(' · ');
@@ -2201,18 +2207,18 @@ const wakeRef=id=>db.collection('morning/'+S.mornDate+'/marks').doc(id);
 const prevNightOf=d=>addD(d,-1);
 function morningReport(){
   const night=prevNightOf(S.mornDate),out={};
-  for(const s of allSorted()){const g=s.grade||'-';const o=out[g]||(out[g]={absent:[],noWake:[],sick:[],late:[],home:[],nightN:[],lateIn:[],apAbs:[],noRoom:[],unm:[],slept:0,woke:0});
+  for(const s of allSorted()){const g=s.grade||'-';const o=out[g]||(out[g]={absent:[],noWake:[],sick:[],late:[],exc:[],home:[],nightN:[],lateIn:[],apAbs:[],noRoom:[],unm:[],slept:0,woke:0});
     if(mrNNOn())(S.notes||[]).filter(x=>x.night===night&&x.sid===s.id).forEach(x=>{const v=sevOf(x),t=s.name+' – '+String(x.text||'').replace(/^הערת לילה:\s*/,'');(o.nnH||(o.nnH=[])).push({v,t,at:x.at})});
     const n=S.prevNight.get(s.id),m=S.wake.get(s.id),st=S.status.get(s.id);
     if(st&&st.state==='out'){o.home.push(s.name+(st.long?' (היעדרות ממושכת'+(st.reason?': '+st.reason:'')+', עד '+fmtShort(st.to)+')':st.reason?' ('+st.reason+')':''));continue}
     if(!n||n.s==='a'){if(n?.ap)o.apAbs.push(s.name+' ('+n.r+')');else o.absent.push(s.name+(n?.r&&n.r!=='לא ידוע'?' ('+n.r+')':''))}else{o.slept++;if(m&&m.s==='up')o.woke++}
     {const lt=S.prevLights?.get(s.id);if(lt?.s==='a')o.noRoom.push(s.name+(lt.r?' ('+lt.r+')':''))}
     if(n&&n.late&&mrLateOn())o.lateIn.push(s.name+(n.lt?' – '+hm(n.lt):'')+(n.r?' ('+n.r+')':''));
-    if(m){if(m.s==='no')o.noWake.push(s.name);else if(m.s==='sick')o.sick.push(s.name);else if(isLate(m))o.late.push(s.name+(m.t?' – '+hm(m.t):'')+(m.r?' ('+m.r+')':''))}}
+    if(m){if(m.s==='no')o.noWake.push(s.name);else if(m.s==='sick')o.sick.push(s.name);else if(isExc(m))o.exc.push(s.name+' – '+excTxt(m)+(m.r?' ('+m.r+')':''));else if(isLate(m))o.late.push(s.name+(m.t?' – '+hm(m.t):'')+(m.r?' ('+m.r+')':''))}}
   Object.values(out).forEach(o=>{o.nnH=(o.nnH||[]).sort((a,b)=>b.v-a.v||a.at-b.at);o.nightN=o.nnH.map(x=>NN_MK[x.v]+' '+x.t)});
   return {night,out}}
 const NN_MK={1:'⬜ קלה –',2:'🟪 בינונית –',3:'⬛ חמורה –'};
-const allUp=o=>o.slept>0&&o.woke===o.slept&&!o.late.length;
+const allUp=o=>o.slept>0&&o.woke===o.slept&&!o.late.length&&!(o.exc||[]).length;
 function reportText(g,o,dateK){
   const L=[],sec=(t,a)=>{if(a.length){L.push(t+' ('+a.length+'):');a.forEach(x=>L.push('• '+x));L.push('')}};
   L.push(`דוח נוכחות בוקר – ${g==='-'?'ללא כיתה':'כיתה '+g} – ${nf.format(new Date(dateK+'T12:00'))}`,'');
@@ -2220,8 +2226,8 @@ function reportText(g,o,dateK){
   {const a=mrNote('all'),b=mrNote(g);if(a||b){L.push('הערות על הערב והלילה:');if(a)L.push(a);if(b)L.push(b);L.push('')}}
   if(allUp(o))L.push('🟢 כולם קמו בזמן הבוקר.','');
   if(o.nightN.length){L.push('🌙 הערות לילה על תלמידים ('+o.nightN.length+')','דרגת חומרה: ⬜ קלה · 🟪 בינונית · ⬛ חמורה');o.nightN.forEach(x=>L.push('• '+x));L.push('')}
-  sec('🔴 לא נכחו בפנימייה הלילה – לא באישור',o.absent);sec('לא נכחו בפנימייה הלילה – באישור',o.apAbs);sec('הגיעו באיחור לפנימייה בערב',o.lateIn);sec('לא היו בחדר בכיבוי אורות',o.noRoom);sec('🔴 לא קמו בבוקר',o.noWake);sec('חולים / נשארו בחדר',o.sick);sec('🟠 קמו באיחור',o.late);sec('בבית / מחוץ לפנימייה',o.home);
-  if(!o.unm.length&&!o.absent.length&&!o.noWake.length&&!o.sick.length&&!o.late.length&&!o.nightN.length&&!o.lateIn.length)L.push('כל התלמידים נכחו וקמו בזמן.','');
+  sec('🔴 לא נכחו בפנימייה הלילה – לא באישור',o.absent);sec('לא נכחו בפנימייה הלילה – באישור',o.apAbs);sec('הגיעו באיחור לפנימייה בערב',o.lateIn);sec('לא היו בחדר בכיבוי אורות',o.noRoom);sec('🔴 לא קמו בבוקר',o.noWake);sec('חולים / נשארו בחדר',o.sick);sec('🔴 קימה מאוחרת חריגה',o.exc||[]);sec('🟠 קמו באיחור',o.late);sec('בבית / מחוץ לפנימייה',o.home);
+  if(!o.unm.length&&!o.absent.length&&!o.noWake.length&&!o.sick.length&&!o.late.length&&!(o.exc||[]).length&&!o.nightN.length&&!o.lateIn.length)L.push('כל התלמידים נכחו וקמו בזמן.','');
   L.push('נשלח ממערכת הנוכחות של הפנימייה');return L.join('\n')}
 function mailHref(to,subj,body){const cc=(S.settings?.educators?.cc)||'';return 'mailto:'+encodeURIComponent(to||'')+'?'+(cc?'cc='+encodeURIComponent(cc)+'&':'')+'subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body)}
 function mrSentG(){const m=S.settings?.mrSent,g=m&&m.d===S.mornDate?{...(m.g||{})}:{};try{const l=JSON.parse(localStorage.getItem('mrSent:'+S.mornDate)||'{}');for(const k in l)g[k]=Math.max(g[k]||0,l[k])}catch{}return g}
@@ -2245,19 +2251,33 @@ function renderReport(){{const c=$('mrLateIn');if(c)c.checked=mrLateOn();const c
       ${cnt?(o.nnH.length?`<div><b>🌙 הערות לילה:</b>${o.nnH.map(x=>`<div style="display:flex;gap:6px;align-items:baseline;margin-top:3px"><span class="nnsev nnsev${x.v}">${SEV[x.v]}</span><span>${esc(x.t)}</span></div>`).join('')}</div>`:'')+li('🔴 לא נכחו בפנימייה הלילה (לא באישור)',o.absent,'bad')+li('לא נכחו בפנימייה הלילה (באישור)',o.apAbs)+li('הגיעו באיחור בערב',o.lateIn)+li('לא בחדר בכיבוי אורות',o.noRoom)+li('🔴 לא קמו',o.noWake,'bad')+li('חולים',o.sick)+li('🟠 קמו באיחור',o.late,'warn')+li('בבית',o.home):`<span class="muted">כל התלמידים נכחו וקמו בזמן${o.home.length?' · '+o.home.length+' בבית':''}.</span>`}</div>`}).join('')
     +(gs.length>1?`<div class="row" style="padding-top:10px;border-top:1px solid var(--line)"><a class="btn small" data-mrsend="*" href="${mailHref(GRADES.map(g=>E[g]).filter(Boolean).join(/Windows/i.test(navigator.userAgent)?';':','),(Object.keys(sent).length?UPD:'')+'דוח נוכחות בוקר – '+fmtShort(d),(Object.keys(sent).length?updNote:'')+all.join('\n\n────────\n\n'))}">${Object.keys(sent).length?'שלח עדכון לכל המחנכים':'שלח דוח מלא לכל המחנכים'}</a><button class="btn small" type="button" data-act="mrCopy" data-g="*">העתק דוח מלא</button></div>`:'');
   S.mrTexts=Object.fromEntries(gs.map((g,i)=>[g,all[i]]));S.mrTexts['*']=all.join('\n\n────────\n\n');
-  GRADES.forEach(g=>{const el=$('edu-'+g);if(el&&document.activeElement!==el)el.value=E[g]||''});{const c=$('mrAutoIn');if(c)c.checked=!S.settings?.mrAutoOff;const a=S.settings?.mrAuto,st=$('mrAutoSt');if(st)st.textContent=S.settings?.mrAutoOff?'השליחה האוטומטית כבויה.':a?.d===S.mornDate?(a.why==='sent'?(a.n?'✅ נשלח אוטומטית היום ב-'+hm(a.at)+' ('+a.g.map(g=>'כיתה '+g).join(', ')+')':'היום כל הכיתות כבר נשלחו ידנית.'):a.why==='nobody-in'?'היום לא נשלח: לא היו תלמידים בפנימייה בלילה.':a.why==='no-emails'?'לא נשלח: לא הוזנו מיילים של מחנכים.':''):'הדוח יישלח אוטומטית ב-08:30. כיתה שכבר נשלחה ידנית לא תישלח שוב.'}{const c=$('edu-cc');if(document.activeElement!==c)c.value=E.cc||''}
+  GRADES.forEach(g=>{const el=$('edu-'+g);if(el&&document.activeElement!==el)el.value=E[g]||''});{const x=$('excAtIn');if(x&&document.activeElement!==x)x.value=excAt()}{const c=$('mrAutoIn');if(c)c.checked=!S.settings?.mrAutoOff;const a=S.settings?.mrAuto,st=$('mrAutoSt');if(st)st.textContent=S.settings?.mrAutoOff?'השליחה האוטומטית כבויה.':a?.d===S.mornDate?(a.why==='sent'?(a.n?'✅ נשלח אוטומטית היום ב-'+hm(a.at)+' ('+a.g.map(g=>'כיתה '+g).join(', ')+')':'היום כל הכיתות כבר נשלחו ידנית.'):a.why==='nobody-in'?'היום לא נשלח: לא היו תלמידים בפנימייה בלילה.':a.why==='no-emails'?'לא נשלח: לא הוזנו מיילים של מחנכים.':''):'הדוח יישלח אוטומטית ב-08:30. כיתה שכבר נשלחה ידנית לא תישלח שוב.'}{const c=$('edu-cc');if(document.activeElement!==c)c.value=E.cc||''}
 }
+document.addEventListener('change',async e=>{if(e.target.id!=='excAtIn'||!e.target.value)return;try{await db.doc('settings/app').set({excAt:e.target.value},{merge:true});toast('נשמר: קימה מ-'+e.target.value+' נחשבת חריגה')}catch(err){fail(err)}});
 document.addEventListener('change',async e=>{if(e.target.id!=='mrAutoIn')return;try{await db.doc('settings/app').set({mrAutoOff:!e.target.checked},{merge:true});toast(e.target.checked?'השליחה האוטומטית הופעלה':'השליחה האוטומטית כובתה')}catch(err){fail(err)}});
 $('eduForm').addEventListener('submit',async e=>{e.preventDefault();const ed={};GRADES.forEach(g=>{const v=$('edu-'+g).value.trim();if(v)ed[g]=v});const c=$('edu-cc').value.trim();if(c)ed.cc=c;
   try{await db.doc('settings/app').set({...(S.settings||{}),educators:ed});toast('המיילים נשמרו')}catch(err){fail(err)}});
 function subPrevNight(){if(S.unPrev)S.unPrev();S.unPrev=null;if(!db||!S.access)return;
   S.unPrevL?.();S.prevLights=new Map();S.unPrevL=db.collection('lights/'+prevNightOf(S.mornDate)+'/marks').onSnapshot(snap=>{S.prevLights=new Map(snap.docs.filter(d=>d.id[0]!=='_').map(d=>[d.id,d.data()]));S.prevLightsRq=snap.docs.find(d=>d.id==='_rq')?.data()||null;renderMorn()},()=>{});
   S.unPrev=db.collection('nightcount/'+prevNightOf(S.mornDate)+'/marks').onSnapshot(snap=>{S.prevNight=new Map(snap.docs.filter(d=>d.id[0]!=='_').map(d=>[d.id,d.data()]));renderMorn();renderHome()},onErr)}
+/* a student who was "לא קם" got up later: if this class's morning report already went out today, send the educator a short update */
+async function excUpdate(id,d){try{const s=S.students.get(id),g=s?.grade,E=S.settings?.educators||{},td=ymd(new Date());if(!s||!E[g]||S.mornDate!==td)return;
+  const sent=(S.settings?.mrSent?.d===td&&S.settings.mrSent.g?.[g])||(S.settings?.mrAuto?.d===td&&(S.settings.mrAuto.g||[]).includes(g));if(!sent)return;
+  const t=`עדכון לדוח הבוקר של כיתה ${g}:\n\n🔴 ${s.name} – קימה מאוחרת חריגה\n${excTxt(d)}\n\nבדוח שנשלח בבוקר הוא הופיע ב"לא קמו".\n\nבברכה,\n${S.myName||'צוות הפנימייה'}\nפנימיית דעת תבונות`;
+  const cc=String(E.cc||'').split(/[,;\s]+/).filter(x=>x.includes('@')&&x!==E[g]).join(',');
+  await db.collection('mailq').add({to:E[g],...(cc?{cc}:{}),subject:`עדכון: ${s.name} קם ב-${hm(d.t)} – קימה מאוחרת חריגה`,text:t,kind:'morning-upd',at:Date.now(),by:S.me});toast('נשלח עדכון למחנך של כיתה '+g)}catch(e){console.warn(e)}}
+/* once: mark past days where a student was "לא קם" and later "קם" (from the change log), so the history shows them as abnormal too */
+async function excBackfill(){if(!S.owner||!db||S.settings?.excBf||S.excBfRun)return;S.excBfRun=1;
+  try{await db.doc('settings/app').set({excBf:Date.now()},{merge:true});const q=await db.collection('audit').where('col','==','morning').get();
+    const E=q.docs.map(d=>d.data()).filter(x=>x.id&&x.at&&(x.detail==='לא קם'||x.detail==='קם')).sort((a,b)=>a.at-b.at),no=new Map(),hit=new Map();
+    for(const x of E){const k=x.id+'|'+ymd(new Date(x.at));if(x.detail==='לא קם')no.set(k,no.get(k)||x.at);else if(no.has(k)&&x.at-no.get(k)>=10*60000&&!hit.has(k))hit.set(k,no.get(k))}
+    let n=0;for(const [k,noAt] of hit){const [sid,day]=k.split('|');try{const ref=db.doc('morning/'+day+'/marks/'+sid),d=await ref.get();if(d.exists&&d.data().s==='up'&&!d.data().wasNo){await ref.update({wasNo:true,noAt,late:true});n++}}catch{}}
+    if(n)toast(`עודכנו ${n} קימות מאוחרות חריגות מהימים הקודמים`)}catch(e){console.warn('excBackfill',e)}}
 const defaultWakeTime=()=>S.mornDate===ymd(new Date())?Date.now():new Date(S.mornDate+'T'+(S.wakeTarget||'07:00')).getTime();
 async function wake(id,v){
   const cur=S.wake.get(id);
   const ref=wakeRef(id),nm=S.students.get(id)?.name||'',st=v==='late'?'up':v,same=cur&&(v==='late'?isLate(cur):v==='up'?cur.s==='up'&&!isLate(cur):cur.s===v);buzz();
-  try{if(same)await OW(ref.delete());else{const d={s:st,t:st==='up'?defaultWakeTime():null,at:Date.now(),by:S.me,byName:S.myName};if(st==='up')d.late=v==='late';if(v==='late'&&cur?.r)d.r=cur.r;await OW(ref.set(d))}
+  try{if(same)await OW(ref.delete());else{const d={s:st,t:st==='up'?defaultWakeTime():null,at:Date.now(),by:S.me,byName:S.myName};if(st==='up')d.late=v==='late';if(st==='up'&&(cur?.wasNo||(cur?.s==='no'&&Date.now()-(cur.at||0)>=10*60000))){d.wasNo=true;d.noAt=cur.noAt||cur.at||null;d.late=true}if(v==='late'&&cur?.r)d.r=cur.r;await OW(ref.set(d));if(d.wasNo&&!cur?.wasNo)excUpdate(id,d)}
     toast(same?`הסימון של ${nm} בוטל`:`${nm}: ${({up:'קם בזמן',late:'קם מאוחר – בחר סיבה',no:'לא קם',sick:'חולה'})[v]}`,undoRef(ref,cur?{...cur}:null))}catch(e){fail(e)}
 }
 function subWake(){
@@ -2935,7 +2955,7 @@ function onErr(e){console.error(e);if(e&&e.code==='permission-denied')return;if(
 S.mvHist=new Map();
 /* past days do not change: keep each day's morning/night marks on the device and read from the server only the last 3 days */
 const DC={key:'pn-dc1',m:null,dirty:0};
-function dcMap(){if(!DC.m){try{DC.m=JSON.parse(localStorage.getItem(DC.key)||'{}')}catch{DC.m={}}if(!DC.m._t||Date.now()-DC.m._t>7*864e5)DC.m={_t:Date.now()}}return DC.m} // refreshed weekly, in case an old day was corrected
+function dcMap(){if(!DC.m){try{DC.m=JSON.parse(localStorage.getItem(DC.key)||'{}')}catch{DC.m={}}if(!DC.m._t||Date.now()-DC.m._t>7*864e5)DC.m={_t:Date.now()}}if(S.settings&&(DC.m._bf||0)!==(S.settings.excBf||0))DC.m={_t:Date.now(),_bf:S.settings.excBf||0};return DC.m} // refreshed weekly, in case an old day was corrected
 const dcFinal=day=>day<=addD(ymd(new Date()),-3);
 function dcSave(){if(!DC.dirty)return;DC.dirty=0;const m=dcMap(),cut=addD(ymd(new Date()),-70);for(const k of Object.keys(m))if(k!=='_t'&&k.split('|')[1]<cut)delete m[k];
   try{localStorage.setItem(DC.key,JSON.stringify(m))}catch{try{localStorage.removeItem(DC.key)}catch{}DC.m={}}}
@@ -3394,13 +3414,13 @@ async function loadStuSum(sid){const today=ymd(new Date()),key=sid+'|'+today;if(
 function renderStuSum(sid){const el=$('shSum');if(!el||S.sel!==sid)return;const c=S.sumC.get(sid+'|'+ymd(new Date()));
   if(!c){el.innerHTML='<span class="muted" style="font-size:.9rem">טוען סיכום חודשי…</span>';return}
   const ev=c.ev.filter(Boolean),p=ev.filter(x=>x.s==='p').length,a=ev.filter(x=>x.s==='a').length,lin=ev.filter(x=>x.late).length;
-  const wl=c.mo.filter(x=>isLate(x)).length,wn=c.mo.filter(x=>x&&x.s==='no').length;
+  const wl=c.mo.filter(x=>isLate(x)).length,we=c.mo.filter(x=>isExc(x)).length,wn=c.mo.filter(x=>x&&x.s==='no').length;
   const pct=ev.length?Math.round(p/ev.length*100):null,pts=ptsMonth(sid),ms=monthStart();
   const beh=(S.notes||[]).filter(n=>n.sid===sid&&isBeh(n)&&n.at>=ms).length;
   const last=(S.notes||[]).filter(n=>n.sid===sid).sort((x,y)=>y.at-x.at)[0];
   const st=(v,l,cls)=>`<div class="st ${cls||''}"><b>${v}</b><span>${l}</span></div>`;
   const rg=(v,l,frac,cls)=>`<div class="rg ${cls||''}"><span class="rg-c"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/>${frac>0?`<circle class="rg-p" cx="32" cy="32" r="27" stroke-dasharray="${(Math.max(0,Math.min(1,frac))*169.6).toFixed(1)} 170"/>`:''}</svg><b>${v}</b></span><span>${l}</span></div>`;
-  el.innerHTML=`<div class="rgs">${rg(pct==null?'—':pct+'<small>%</small>','נוכחות ערב'+(ev.length?` (${p}/${ev.length})`:''),pct==null?null:pct/100,pct==null?'':pct>=90?'ok':pct>=75?'warn':'bad')+rg(a,'ערבים חסר',null,a?'bad':'')+rg(lin+wl,'איחורים',null,lin+wl?'warn':'')}</div><div class="muted" style="grid-column:1/-1;font-size:.8rem;margin-top:-2px">מתחילת החודש · איחורי ערב ${lin} · איחורי השכמה ${wl}</div>`
+  el.innerHTML=`<div class="rgs">${rg(pct==null?'—':pct+'<small>%</small>','נוכחות ערב'+(ev.length?` (${p}/${ev.length})`:''),pct==null?null:pct/100,pct==null?'':pct>=90?'ok':pct>=75?'warn':'bad')+rg(a,'ערבים חסר',null,a?'bad':'')+rg(lin+wl,'איחורים'+(we?` (🔴 ${we} חריגים)`:''),null,we?'bad':lin+wl?'warn':'')}</div><div class="muted" style="grid-column:1/-1;font-size:.8rem;margin-top:-2px">מתחילת החודש · איחורי ערב ${lin} · איחורי השכמה ${wl}</div>`
     +(wn?st(wn,'פעמים לא קם','bad'):'')
     +(S.ln.length?st(hrs(lnMonthMins(sid)),'שעות במרכז הלמידה',''):'')
     +(S.cl.length?(()=>{const r=clStu(sid,ymd(new Date(ms)));return r.c+r.a?st(r.c+'/'+(r.c+r.a),'מפגשי חוג החודש',r.a>r.c?'warn':''):''})():'')
@@ -3445,7 +3465,7 @@ function renderStuExtra(sid,c){const el=$('shExtra');if(!el)return;const s=S.stu
   for(const a of S.clAtt.values()){const cm=(a.came||[]).includes(sid),ab=!cm&&(a.absent||[]).includes(sid);if(cm||ab)T.push([new Date(a.date+'T'+(a.from||'16:00')).getTime(),cm?'var(--accent)':'var(--warn)',(cm?'השתתף בחוג ':'לא הגיע לחוג ')+(a.emo?a.emo+' ':'')+(a.name||''),a.byName||byName(a.by)])}
   stuMoves(sid).forEach(m=>T.push([m.backAt||m.at,m.type==='out'?'var(--ap)':'var(--ok)',(m.type==='out'?'יצא':'חזר')+(m.reason?' · '+m.reason:''),byName(m.by)]));
   c.D.forEach((k,i)=>{const e=c.ev2[i],m=c.mo2[i];if(e?.s==='a')T.push([e.at||new Date(k+'T20:00').getTime(),e.ap?'var(--ap)':'var(--bad)','חסר בנוכחות ערב'+(e.r?' ('+e.r+')':''),e.byName||byName(e.by)]);else if(e?.late)T.push([e.lt||e.at,'var(--warn)','הגיע באיחור לפנימייה'+(e.lt?' ב-'+hm(e.lt):'')+(e.r?' ('+e.r+')':''),e.byName||byName(e.by)]);
-    if(m?.s==='no')T.push([m.at||new Date(k+'T08:00').getTime(),'var(--bad)','לא קם בבוקר',byName(m.by)]);else if(isLate(m))T.push([m.t||m.at,'var(--warn)','קם מאוחר ('+(m.t?hm(m.t):'')+(m.r?' · '+m.r:'')+')',byName(m.by)])});
+    if(m?.s==='no')T.push([m.at||new Date(k+'T08:00').getTime(),'var(--bad)','לא קם בבוקר',byName(m.by)]);else if(isExc(m))T.push([m.t||m.at,'var(--bad)','🔴 קימה מאוחרת חריגה ('+excTxt(m)+(m.r?' · '+m.r:'')+')',byName(m.by)]);else if(isLate(m))T.push([m.t||m.at,'var(--warn)','קם מאוחר ('+(m.t?hm(m.t):'')+(m.r?' · '+m.r:'')+')',byName(m.by)])});
   T.sort((x,y)=>y[0]-x[0]);
   const tl=T.length?`<details open><summary style="cursor:pointer;font-weight:600">🕒 ציר זמן (${T.length})</summary><div class="tl" style="margin-top:8px">${T.slice(0,80).map(([t,col,tx,by])=>`<div class="e" style="--c:${col}"><span class="w">${when(t)}${by?' · '+esc(by):''}</span><div>${esc(tx)}</div></div>`).join('')}</div></details>`:'';
   el.innerHTML=chg+`<div><b style="font-size:.95rem">לוח נוכחות – 6 שבועות</b><div style="margin-top:6px">${heat}</div></div>`+stuClubs(sid)+goal;$('shTl').innerHTML=tl||'<div class="empty">עוד אין אירועים בציר הזמן.</div>';shTab()}
@@ -4358,9 +4378,9 @@ async function autoBackup(){if(PA||!S.owner||S.tv||!document.body.classList.cont
 S.wkTxt={};
 function wkEduText(g){const T=S.trend;if(!T)return '';const N=7,days=T.days.slice(-N),morn=T.morn.slice(-N),night=T.night.slice(-N),st=allSorted().filter(s=>(s.grade||'-')===g),ids=new Set(st.map(s=>s.id));
   const from=new Date(days[0]+'T00:00').getTime(),nm=id=>S.students.get(id)?.name||'',cnt=()=>new Map(),inc=(m,id)=>m.set(id,(m.get(id)||0)+1),lst=m=>[...m].sort((a,b)=>b[1]-a[1]).map(([id,n])=>nm(id)+(n>1?' ('+n+')':''));
-  let pres=0,tot=0;const ab=cnt(),abA=cnt(),lt=cnt(),wl=cnt(),wn=cnt();
+  let pres=0,tot=0;const ab=cnt(),abA=cnt(),lt=cnt(),wl=cnt(),wn=cnt(),we=cnt();
   night.forEach(M=>M.forEach((x,id)=>{if(!ids.has(id))return;tot++;if(x.s==='p')pres++;if(x.s==='a'){if(x.ap)inc(abA,id);else inc(ab,id)}if(x.late)inc(lt,id)}));
-  morn.forEach(M=>M.forEach((x,id)=>{if(!ids.has(id))return;if(isLate(x))inc(wl,id);else if(x?.s==='no')inc(wn,id)}));
+  morn.forEach(M=>M.forEach((x,id)=>{if(!ids.has(id))return;if(isExc(x))inc(we,id);if(isLate(x))inc(wl,id);else if(x?.s==='no')inc(wn,id)}));
   const N2=(S.notes||[]).filter(n=>n.at>=from&&ids.has(n.sid)),beh=cnt(),pr=new Map();N2.forEach(n=>{if(isBeh(n))inc(beh,n.sid);else if(isPraise(n))pr.set(n.sid,(pr.get(n.sid)||0)+ptsOf(n))});
   const flag=st.filter(s=>(ab.get(s.id)||0)>=2||(wn.get(s.id)||0)>=2||(wl.get(s.id)||0)>=3||(lt.get(s.id)||0)>=3||(beh.get(s.id)||0)>=2).map(s=>{const p=[];const a=ab.get(s.id),b=wn.get(s.id),c=wl.get(s.id),d=lt.get(s.id),e=beh.get(s.id);if(a)p.push(a+' ערבים חסר בלי אישור');if(d)p.push(d+' הגעות באיחור בערב');if(c)p.push(c+' פעמים קם מאוחר');if(b)p.push(b+' פעמים לא קם');if(e)p.push(e+' הערות התנהגות');return s.name+' – '+p.join(', ')});
   const cs=typeof clStreaks==='function'?clStreaks().filter(z=>ids.has(z.sid)):[];
@@ -4370,7 +4390,7 @@ function wkEduText(g){const T=S.trend;if(!T)return '';const N=7,days=T.days.slic
   L.push(`סיכום שבועי – ${g==='-'?'ללא כיתה':'כיתה '+g} – ${fmtShort(days[0])}–${fmtShort(days[N-1])}`,'');
   L.push(`נוכחות ערב: ${tot?Math.round(pres/tot*100)+'%':'—'}${tot?` (${pres} מתוך ${tot} סימונים)`:''}`,'');
   sec('⚠ דורשים תשומת לב',[...flag,...cs.map(z=>`${nm(z.sid)} – לא הגיע ${z.n} פעמים ברצף לחוג ${z.name}`)]);
-  sec('חסרו בנוכחות ערב בלי אישור',lst(ab));sec('חסרו באישור',lst(abA));sec('הגיעו באיחור בערב',lst(lt));sec('קמו מאוחר',lst(wl));sec('לא קמו',lst(wn));sec('הערות התנהגות',lst(beh));
+  sec('חסרו בנוכחות ערב בלי אישור',lst(ab));sec('חסרו באישור',lst(abA));sec('הגיעו באיחור בערב',lst(lt));sec('🔴 קימה מאוחרת חריגה',lst(we));sec('קמו מאוחר (כולל חריגות)',lst(wl));sec('לא קמו',lst(wn));sec('הערות התנהגות',lst(beh));
   if(pr.size)sec('🌟 בלטו לטובה',[...pr].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([id,p])=>nm(id)+' ('+p+' נק׳)'));
   if(clC+clA)sec('חוגים',[`השתתפות: ${Math.round(clC/(clC+clA)*100)}% (${clC} מתוך ${clC+clA})`,...(clAb.size?['לא הגיעו: '+lst(clAb).join(', ')]:[])]);
   if(lnM)sec('מרכז למידה',[`${hrs(lnM)} שעות לימוד בסך הכול בכיתה השבוע`]);
@@ -4522,16 +4542,16 @@ function perSparks(){if(!S.trend)return '';const {morn,night}=S.trend,W=[],E=[];
 /* ---------- staff-meeting report ---------- */
 S.smN=14;
 const gColor=g=>{const i=GRADES.indexOf(g);return i<0?'var(--soft)':`var(--gc-${i})`};
-function smData(N){const {days,morn,night}=S.trend,from=Date.now()-N*864e5,R=new Map(),g=id=>{if(!R.has(id))R.set(id,{ab:0,abA:0,late:0,wl:0,wn:0,beh:0,pr:0});return R.get(id)};
+function smData(N){const {days,morn,night}=S.trend,from=Date.now()-N*864e5,R=new Map(),g=id=>{if(!R.has(id))R.set(id,{ab:0,abA:0,late:0,wl:0,we:0,wn:0,beh:0,pr:0});return R.get(id)};
   for(let i=Math.max(0,night.length-N);i<night.length;i++)night[i].forEach((x,sid)=>{if(x.s==='a'){if(x.ap)g(sid).abA++;else g(sid).ab++}if(x.late)g(sid).late++});
-  for(let i=Math.max(0,days.length-N);i<days.length;i++)morn[i].forEach((x,sid)=>{if(isLate(x))g(sid).wl++;else if(x?.s==='no')g(sid).wn++});
+  for(let i=Math.max(0,days.length-N);i<days.length;i++)morn[i].forEach((x,sid)=>{if(isExc(x))g(sid).we++;if(isLate(x))g(sid).wl++;else if(x?.s==='no')g(sid).wn++});
   (S.notes||[]).filter(n=>n.at>=from).forEach(n=>{if(isBeh(n))g(n.sid).beh++;else if(isPraise(n))g(n.sid).pr+=ptsOf(n)});
   const rows=[...R.entries()].map(([id,x])=>({s:S.students.get(id),...x,sc:x.ab*3+x.wn*2+x.wl+x.late+x.beh*2})).filter(x=>x.s);
-  const flag=rows.filter(x=>x.ab>=2||x.wn>=2||x.wl>=3||x.late>=3||x.beh>=2||x.ab+x.wn+x.wl+x.late+x.beh>=4).sort((a,b)=>b.sc-a.sc);
+  const flag=rows.filter(x=>x.ab>=2||x.wn>=2||x.wl>=3||x.late>=3||x.beh>=2||x.ab+x.wn+x.wl+x.late+x.beh>=4||x.we>=2).sort((a,b)=>b.sc-a.sc);
   const top=rows.filter(x=>x.pr>0).sort((a,b)=>b.pr-a.pr).slice(0,5);
   return {flag,top,N}}
 function smHtml(D,click){const c=(v,t)=>`<td class="n ${v>=t?'hot':''}">${v||''}</td>`,nm=x=>click?`<button class="name" type="button" data-act="open" data-id="${x.s.id}" style="padding:0">${esc(x.s.name)}</button>`:esc(x.s.name);
-  return (D.flag.length?`<div style="overflow-x:auto"><table class="sm-tbl"><thead><tr><th>תלמיד</th><th>כיתה</th><th>חסר בלי אישור</th><th>חסר באישור</th><th>איחור לערב</th><th>איחור בהשכמה</th><th>לא קם</th><th>הערות התנהגות</th></tr></thead><tbody>${D.flag.map(x=>`<tr><td>${nm(x)}</td><td><span class="gdot" style="background:${gColor(x.s.grade)}"></span>${esc(x.s.grade||'')}</td>${c(x.ab,2)}${c(x.abA,99)}${c(x.late,3)}${c(x.wl,3)}${c(x.wn,2)}${c(x.beh,2)}</tr>`).join('')}</tbody></table></div>`:`<p>✓ אין תלמידים עם בעיה חוזרת ב-${D.N} הימים האחרונים.</p>`)
+  return (D.flag.length?`<div style="overflow-x:auto"><table class="sm-tbl"><thead><tr><th>תלמיד</th><th>כיתה</th><th>חסר בלי אישור</th><th>חסר באישור</th><th>איחור לערב</th><th>איחור בהשכמה</th><th>לא קם</th><th>הערות התנהגות</th></tr></thead><tbody>${D.flag.map(x=>`<tr><td>${nm(x)}</td><td><span class="gdot" style="background:${gColor(x.s.grade)}"></span>${esc(x.s.grade||'')}</td>${c(x.ab,2)}${c(x.abA,99)}${c(x.late,3)}<td class="n ${x.wl>=3||x.we?'hot':''}">${x.wl||''}${x.we?'<span style="color:var(--bad);font-size:.8rem"> (🔴'+x.we+')</span>':''}</td>${c(x.wn,2)}${c(x.beh,2)}</tr>`).join('')}</tbody></table></div>`:`<p>✓ אין תלמידים עם בעיה חוזרת ב-${D.N} הימים האחרונים.</p>`)
    +(D.top.length?`<p style="margin-bottom:0"><b>🌟 בלטו לטובה:</b> ${D.top.map(x=>esc(x.s.name)+' ('+x.pr+' נק׳)').join(', ')}</p>`:'')}
 function renderSM(){const P=$('smP');if(!P)return;P.hidden=!S.mgr;if(!S.mgr||S.tab!=='meet')return;
   $('smSeg').innerHTML=[7,14,30].map(n=>`<button type="button" data-act="smPer" data-d="${n}" aria-pressed="${S.smN===n}">${n} יום</button>`).join('');
@@ -4567,7 +4587,7 @@ async function mtLoad(){if(S.mtBusy||!db)return;S.mtBusy=true;const from=Date.no
   try{const [q1,q2]=await Promise.all([db.collection('shiftlog').where('k','==','meet').get().catch(()=>null),db.collection('emergency').get().catch(()=>null)]);
     S.mreq=q1?q1.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.at-b.at):[];S.emHist=q2?q2.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.at>=from&&!x.test):[];S.mtAt=Date.now()}finally{S.mtBusy=false}renderMeet()}
 function mtStudents(){const from=Date.now()-7*864e5,M=new Map(),add=(s,f)=>{if(!s)return;if(!M.has(s.id))M.set(s.id,{s,f:[],sc:0});const r=M.get(s.id);r.f.push(f[0]);r.sc+=f[1]};
-  if(S.trend)smData(7).flag.forEach(x=>{const p=[];if(x.ab)p.push(x.ab+' ערבים חסר בלי אישור');if(x.late)p.push(x.late+' איחורים לערב');if(x.wl)p.push(x.wl+' איחורים בהשכמה');if(x.wn)p.push(x.wn+' פעמים לא קם');if(x.beh)p.push(x.beh+' הערות התנהגות');add(x.s,[p.join(' · '),x.sc])});
+  if(S.trend)smData(7).flag.forEach(x=>{const p=[];if(x.ab)p.push(x.ab+' ערבים חסר בלי אישור');if(x.late)p.push(x.late+' איחורים לערב');if(x.wl)p.push(x.wl+' איחורים בהשכמה'+(x.we?' (מתוכם '+x.we+' חריגים 🔴)':''));if(x.wn)p.push(x.wn+' פעמים לא קם');if(x.beh)p.push(x.beh+' הערות התנהגות');add(x.s,[p.join(' · '),x.sc])});
   const by=new Map();(S.notes||[]).filter(n=>n.at>=from&&isBeh(n)).forEach(n=>{if(!by.has(n.sid))by.set(n.sid,{st:new Set(),imp:0});const o=by.get(n.sid);o.st.add(n.by);if(n.imp)o.imp++});
   by.forEach((o,sid)=>{const s=S.students.get(sid);if(o.imp)add(s,['⚠ '+o.imp+' הערות שסומנו כחשובות',6]);if(o.st.size>=2)add(s,[o.st.size+' אנשי צוות שונים כתבו עליו הערות',4])});
   {const c=new Map();(S.lateinc||[]).filter(x=>x.at>=Date.now()-30*864e5).forEach(x=>c.set(x.sid,(c.get(x.sid)||0)+1));c.forEach((n,sid)=>{if(n>=2)add(S.students.get(sid),[n+' חזרות באיחור מיציאה ב-30 יום',n*2])})}
@@ -5075,14 +5095,14 @@ function renderGaps(){const el=$('hmGaps');if(!el)return;if(!(S.owner||has('mgr'
 /* ---------- monthly student report (print / PDF) ---------- */
 function stuMonthly(sid){const s=S.students.get(sid),c=S.sumC.get(sid+'|'+ymd(new Date()));if(!s||!c){toast('רגע, הנתונים נטענים…');return}
   const ms=ymd(new Date(monthStart())),idx=c.D.map((k,i)=>[k,i]).filter(([k])=>k>=ms);
-  const ev=idx.map(([,i])=>c.ev2[i]).filter(Boolean),mo=idx.map(([,i])=>c.mo2[i]).filter(Boolean),p=ev.filter(x=>x.s==='p').length,a=ev.filter(x=>x.s==='a'),lin=ev.filter(x=>x.late).length,wl=mo.filter(isLate).length,wn=mo.filter(x=>x.s==='no').length;
+  const ev=idx.map(([,i])=>c.ev2[i]).filter(Boolean),mo=idx.map(([,i])=>c.mo2[i]).filter(Boolean),p=ev.filter(x=>x.s==='p').length,a=ev.filter(x=>x.s==='a'),lin=ev.filter(x=>x.late).length,wl=mo.filter(isLate).length,we=mo.filter(isExc).length,wn=mo.filter(x=>x.s==='no').length;
   const N=(S.notes||[]).filter(n=>n.sid===sid&&n.at>=monthStart()).sort((x,y)=>x.at-y.at),pr=N.filter(isPraise),bh=N.filter(isBeh),GL=goalsOf(s),TK=tasksOf(s);
   const cell=([k,i])=>{const e=c.ev2[i],m=c.mo2[i];const col=!e&&!m?'#eee':e?.s==='a'?(e.ap?'#7DA8EE':'#E0705F'):(e?.late||isLate(m)||m?.s==='no')?'#F2C14E':'#5DBB7E';return `<td style="background:${col};width:26px;height:26px;text-align:center;font-size:11px;border-radius:4px">${+k.slice(8)}</td>`};
   const rows=[];for(let i=0;i<idx.length;i+=7)rows.push('<tr>'+idx.slice(i,i+7).map(cell).join('')+'</tr>');
   const mName=new Intl.DateTimeFormat('he',{month:'long',year:'numeric'}).format(new Date());
   const html=`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>דוח חודשי – ${esc(s.name)}</title><style>body{font-family:Arial,sans-serif;color:#16222A;padding:24px;max-width:760px;margin:auto}h1{margin:0;color:#0E5DB4}h2{font-size:16px;border-bottom:2px solid #0E5DB4;padding-bottom:3px;margin-top:22px}.k{display:inline-block;border:1px solid #ccd;border-radius:10px;padding:8px 12px;margin:4px;text-align:center;min-width:90px}.k b{display:block;font-size:22px}table{border-collapse:separate;border-spacing:3px}li{margin:3px 0}.mut{color:#667}${PR_CSS}</style></head><body>${prHead()}
    <div style="display:flex;justify-content:space-between;align-items:flex-end"><div><h1>דוח חודשי – ${esc(s.name)}</h1><div>${esc(s.grade?'כיתה '+s.grade:'')}${s.room?' · חדר '+esc(s.room):''} · ${mName}</div></div><div class="mut">הופק ${nf.format(new Date())}</div></div>
-   <h2>נוכחות</h2><div><span class="k"><b>${ev.length?Math.round(p/ev.length*100)+'%':'—'}</b>נוכחות בערב</span><span class="k"><b>${a.length}</b>ערבים חסר</span><span class="k"><b>${lin}</b>הגעות באיחור</span><span class="k"><b>${wl}</b>איחורים בהשכמה</span><span class="k"><b>${wn}</b>לא קם</span>${S.ln.length?`<span class="k"><b>${hrs(lnMonthMins(sid))}</b>שעות במרכז הלמידה</span>`:''}${(()=>{const r=clStu(sid,ms);return r.c+r.a?`<span class="k"><b>${r.c}/${r.c+r.a}</b>מפגשי חוג</span>`:''})()}<span class="k"><b>${pr.reduce((x,n)=>x+ptsOf(n),0)}</b>נקודות שבח</span></div>
+   <h2>נוכחות</h2><div><span class="k"><b>${ev.length?Math.round(p/ev.length*100)+'%':'—'}</b>נוכחות בערב</span><span class="k"><b>${a.length}</b>ערבים חסר</span><span class="k"><b>${lin}</b>הגעות באיחור</span><span class="k"><b>${wl}</b>איחורים בהשכמה${we?` (מתוכם ${we} חריגים)`:''}</span><span class="k"><b>${wn}</b>לא קם</span>${S.ln.length?`<span class="k"><b>${hrs(lnMonthMins(sid))}</b>שעות במרכז הלמידה</span>`:''}${(()=>{const r=clStu(sid,ms);return r.c+r.a?`<span class="k"><b>${r.c}/${r.c+r.a}</b>מפגשי חוג</span>`:''})()}<span class="k"><b>${pr.reduce((x,n)=>x+ptsOf(n),0)}</b>נקודות שבח</span></div>
    <table style="margin-top:8px">${rows.join('')}</table><div class="mut" style="font-size:12px">ירוק תקין · צהוב איחור · אדום חסר · כחול חסר באישור · אפור אין נתון</div>
    ${a.length?`<h2>היעדרויות</h2><ul>${idx.filter(([,i])=>c.ev2[i]?.s==='a').map(([k,i])=>`<li>${fmtShort(k)}${c.ev2[i].r?' – '+esc(c.ev2[i].r):''}</li>`).join('')}</ul>`:''}
    ${(()=>{const r=clStu(sid,ms),my=S.cl.filter(x=>x.active!==false&&(x.sids||[]).includes(sid));return r.per.size||my.length?`<h2>חוגים</h2><ul>${my.map(x=>{const p=r.per.get(x.id);return `<li>${esc(x.emo||'')} ${esc(x.name)} (${esc(clDaysTxt(x))}) – ${p?'השתתף '+p.c+' מתוך '+(p.c+p.a)+' מפגשים':'עוד לא סומנה נוכחות החודש'}</li>`}).join('')}${[...r.per].filter(([id])=>!my.some(x=>x.id===id)).map(([,p])=>`<li>${esc(p.emo)} ${esc(p.n)} – השתתף ${p.c} מתוך ${p.c+p.a}</li>`).join('')}</ul>`:''})()}
@@ -5559,7 +5579,7 @@ function subscribeAll(){
   S.subs.push(db.doc('settings/drills').onSnapshot(d=>{S.drD=d.exists?d.data():{};renderDrill();renderEm()},()=>{}));
   S.subs.push(db.doc('settings/meet').onSnapshot(d=>{S.meet=d.exists?d.data():{};if(S.tab==='meet')renderMeet();if(S.sel)renderSheet()},()=>{}));
   S.subs.push(db.doc('settings/cal').onSnapshot(d=>{S.calOv=d.exists?(d.data().ev||{}):{};applyCal();renderCal();renderCalNotes();renderHome();if(S.tab==='shab')renderShab?.()},()=>{}));
-  S.subs.push(db.doc('settings/app').onSnapshot(d=>{S.settings=d.exists?d.data():null;S.wakeTarget=S.settings?.wakeTarget||'07:00';renderMorn();if(S.tab==='maint')renderMt()},onErr));
+  S.subs.push(db.doc('settings/app').onSnapshot(d=>{S.settings=d.exists?d.data():null;S.wakeTarget=S.settings?.wakeTarget||'07:00';if(S.owner&&!S.settings?.excBf)setTimeout(excBackfill,15000);renderMorn();if(S.tab==='maint')renderMt()},onErr));
   if(has('personal'))S.subs.push(db.collection('profiles').onSnapshot(snap=>{S.profiles=new Map(snap.docs.filter(d=>d.id[0]!=='_').map(d=>[d.id,d.data()]));renderSheet()},onErr));
   else S.profiles=new Map();
   S.photos=new Map();
