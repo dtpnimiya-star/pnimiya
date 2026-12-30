@@ -15,7 +15,8 @@ const nf = new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', m
 function buildReports({ day, hmOf, students, night, wake, lights, status, notes, roster, app, mr }) {
   const prev = addD(day, -1), wt = app?.wakeTarget || '07:00', out = {};
   const ex = app?.excAt || '09:00';
-  const isExc = m => !!(m && m.s === 'up' && (m.wasNo || (m.t && toMin(hmOf(m.t)) >= toMin(ex))));   // abnormally late wake-up
+  const exNo = app?.excNoAt || '08:30';   // marked "לא קם" and got up at/after this time
+  const isExc = m => !!(m && m.s === 'up' && m.t && (toMin(hmOf(m.t)) >= toMin(ex) || (m.wasNo && toMin(hmOf(m.t)) >= toMin(exNo))));   // abnormally late wake-up
   const excTxt = m => (m.wasNo ? `סומן "לא קם"${m.noAt ? ' ב-' + hmOf(m.noAt) : ''}, ` : '') + (m.t ? 'קם ב-' + hmOf(m.t) : 'קם מאוחר');
   const isLate = m => !!(m && m.s === 'up' && (isExc(m) || (m.late != null ? m.late : m.t && toMin(hmOf(m.t)) > toMin(wt))));
   const L = Object.entries(students).map(([id, s]) => ({ id, ...s }))
