@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-12-30-112";
+const APP_VERSION = "2026-12-30-113";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -4291,7 +4291,18 @@ function grpPrint(k){const g=grpList().find(x=>x.k===k);if(!g)return;const x0=g.
    <table><thead><tr><th>#</th><th>תלמיד</th><th>כיתה</th><th>תשובה</th><th>הורה</th><th>מועד</th><th>הצהרת בריאות</th>${x0.water?'<th>יודע לשחות</th>':''}<th>חתימה</th></tr></thead><tbody>${its.map(row).join('')}</tbody></table>
    <p class="mut" style="font-size:.8rem">האישורים נאספו בקישור אישי שנשלח לטלפון ההורה הרשום בכרטיס התלמיד. לכל תשובה נשמרו שם ההורה, הקרבה, החתימה, המועד המדויק וסוג המכשיר.</p>
    ${pub?ok.concat(its.filter(x=>x.status==='pending')).map(x=>{const s=S.students.get(x.sid)||{};return `<div style="page-break-before:always"><h2>טופס הסכמת הורים – יציאה לפעילות</h2><p>לכבוד הנהלת הפנימייה,</p><p>אני הח"מ ____________________ (שם ההורה), הורה של <b>${esc(s.name||'')}</b> מכיתה ${esc(s.grade||'')}, מאשר/ת את השתתפותו ב: <b>${esc(g.t)}</b>, ביום ${g.from?esc(paWhen(g.from)):'______'}, בנסיעה בתחבורה ציבורית${x0.night?', כולל פעילות בשעות הלילה':''}.</p><p>הצהרת בריאות: ☐ כשיר ולא חל שינוי במצבו ☐ יש מגבלות שאינן מונעות השתתפות (אישור רפואי מצורף) ☐ יש מגבלות שמונעות השתתפות</p><p>הערות: ________________________________________</p><p>תאריך: ___________ &nbsp;&nbsp; חתימה: ____________________</p></div>`}).join(''):''}`;
-  printHtml('תיק יציאה – '+g.t,body,['אחראי הפעילות','מנהל הפנימייה'])}
+  /* appendix: one page per student with the parent's signed approval (for printing / filing in the student's folder) */
+  const apx=ok.map((x,i)=>{const s=S.students.get(x.sid)||{};return `<div style="page-break-before:always">${prHead()}
+   <h2>נספח ${i+1} – אישור הורים להשתתפות ביציאה מאורגנת</h2>
+   <p><b>התלמיד:</b> ${esc(s.name||x.first||'')} · כיתה ${esc(s.grade||'')}${s.room?' · חדר '+esc(s.room):''}</p>
+   <p><b>הפעילות:</b> ${esc(g.t)}<br><b>יציאה:</b> ${g.from?esc(paWhen(g.from)):'—'}${g.back?'<br><b>חזרה משוערת:</b> '+esc(paWhen(g.back)):''}<br><b>אמצעי הגעה:</b> ${esc(x0.trans||'—')}${x0.night?'<br>פעילות ערב / לילה':''}${x0.water?'<br>הפעילות כוללת מים (בריכה / ים)':''}<br><b>אחראי:</b> ${esc(g.byName||'')}</p>
+   <p>אני, <b>${esc(x.pName||'')}</b>${x.rel?' ('+esc(x.rel)+')':''}, מאשר/ת את השתתפות ${esc(s.firstName||x.first||s.name||'')} בפעילות המפורטת לעיל, בליווי צוות הפנימייה.</p>
+   <p><b>הצהרת בריאות:</b> ${esc(PA_H[x.health]||'—')}${x.hNote?'<br><b>פירוט:</b> '+esc(x.hNote):''}${x0.water?`<br><b>שחייה:</b> ${x.swim?'ההורה אישר שהילד יודע לשחות':'<b>ההורה לא אישר שהילד יודע לשחות</b>'}`:''}</p>
+   <p><b>מועד האישור:</b> ${x.pAt?esc(when(x.pAt)):'—'}</p>
+   <div style="margin-top:14px"><b>חתימת ההורה:</b><div style="border:1px solid #ccd;border-radius:8px;height:110px;max-width:360px;margin-top:6px;display:flex;align-items:center;justify-content:center">${x.sig?`<img src="${esc(x.sig)}" alt="חתימה" style="max-height:100px;max-width:340px">`:'<span class="mut">אין חתימה</span>'}</div></div>
+   <p class="mut" style="font-size:.78rem;margin-top:12px">האישור נחתם דיגיטלית בקישור אישי שנשלח להורה ממערכת הנוכחות של הפנימייה. נשמרו שם ההורה, הקרבה, החתימה, המועד המדויק וסוג המכשיר.</p></div>`}).join('');
+  const sg=`<div class="sig">${['אחראי הפעילות','מנהל הפנימייה'].map(x=>`<div><i></i>${x}</div>`).join('')}</div>`;
+  printHtml('תיק יציאה – '+g.t,apx?body+sg+apx:body,apx?[]:['אחראי הפעילות','מנהל הפנימייה'])}
 function grpCopy(k){const g=grpList().find(x=>x.k===k);if(!g)return;const ok=g.items.filter(x=>x.status==='ok').map(x=>S.students.get(x.sid)).filter(Boolean).sort((a,b)=>GRADES.indexOf(a.grade)-GRADES.indexOf(b.grade)||(a.name||'').localeCompare(b.name||'','he'));
   const no=g.items.filter(x=>x.status!=='ok').map(x=>S.students.get(x.sid)?.name).filter(Boolean);
   const txt=`🚌 ${g.t}${g.from?' – '+paWhen(g.from):''}\nמאושרים (${ok.length}):\n${ok.map((s,i)=>`${i+1}. ${s.name}${s.grade?' ('+s.grade+')':''}`).join('\n')}${no.length?`\n\nאין אישור (${no.length}): ${no.join(', ')}`:''}`;
