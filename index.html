@@ -25,7 +25,7 @@ const FIREBASE_CONFIG = {
 };
 /* שמות המשתמש נשמרים ב-Firebase בצורה username@pnimiya.local. אין צורך לשנות. */
 const EMAIL_DOMAIN = "pnimiya.local";
-const APP_VERSION = "2026-12-30-111";
+const APP_VERSION = "2026-12-30-112";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -2666,6 +2666,7 @@ document.addEventListener('click',async e=>{
     case'grpGo':await grpCreate(b);break;
     case'grpSent':{grpMark(b.dataset.k);setTimeout(renderGrp,400);break}
     case'grpCopy':grpCopy(b.dataset.k);break;
+    case'grpMail':grpMail(b.dataset.k,b);break;
     case'grpPr':grpPrint(b.dataset.k);break;
     case'grpOpen':S.grpOpen=S.grpOpen===b.dataset.k?null:b.dataset.k;renderGrp();break;
     case'grpX':{if(!armed(b,'בטוח? לבטל את הבקשות שלא נענו'))break;const L=grpList().find(g=>g.k===b.dataset.k);if(!L)break;try{await Promise.all(L.items.filter(x=>x.status==='pending').map(x=>OW(db.doc('pappr/'+x.id).delete())));toast('הבקשות שלא נענו בוטלו')}catch(e){fail(e)}break}
@@ -4257,6 +4258,18 @@ S.grpSel=new Set();S.grpPh={};S.grpPhL=new Set();
 const grpPool=()=>[...S.students.values()].filter(s=>!s.left).sort((a,b)=>GRADES.indexOf(a.grade)-GRADES.indexOf(b.grade)||(a.name||'').localeCompare(b.name||'','he'));
 const grpSentK=()=>{try{return new Set(JSON.parse(localStorage.getItem('pn-grpSent')||'[]'))}catch{return new Set()}};
 function grpMark(k){const s=grpSentK();s.add(k);try{localStorage.setItem('pn-grpSent',JSON.stringify([...s].slice(-800)))}catch{}}
+/* send every parent of an organized trip their personal approval link by e-mail (from the pnimiya Gmail, through mailq) */
+const grpMailTxt=x=>{const s=S.students.get(x.sid);return paTxt(x,'').replace(/^שלום,/,'שלום להורי התלמיד '+(s?.name||x.first||'')+',')+`\n\nבברכה,\n${S.myName||'צוות הפנימייה'}\nפנימיית דעת תבונות`};
+async function grpMail(k,b){const g=grpList().find(y=>y.k===k);if(!g)return;const sent=grpSentK(),P=g.items.filter(x=>x.status==='pending'&&S.students.has(x.sid));
+  const E={};for(const x of P){E[x.sid]=S.profiles?.get(x.sid)?.parentEmail||'';if(!E[x.sid])try{E[x.sid]=(await db.doc('profiles/'+x.sid).get()).data()?.parentEmail||''}catch{}}
+  const withE=P.filter(x=>String(E[x.sid]).includes('@')),noE=P.filter(x=>!withE.includes(x)),fresh=withE.filter(x=>!sent.has(x.id+'|mail'));
+  if(!withE.length){toast('לאף אחד מההורים שממתינים אין מייל בכרטיס');return}
+  const list=fresh.length?fresh:withE,again=!fresh.length;
+  if(!confirm(`${again?'כבר נשלח מייל לכולם. לשלוח שוב תזכורת':'לשלוח'} במייל את בקשת האישור ל-${list.length} הורים?\n(${g.t})`+(noE.length?`\n\nאין מייל בכרטיס של: ${noE.map(x=>S.students.get(x.sid)?.name).join(', ')} – להם צריך לשלוח בוואטסאפ.`:'')))return;
+  b.disabled=true;let n=0;
+  try{for(const x of list){const s=S.students.get(x.sid),to=E[x.sid];
+      await OW(db.collection('mailq').add({to,subject:`${again?'תזכורת: ':''}בקשת אישור – יציאה מאורגנת: ${g.t} – ${s?.name||x.first||''}`.slice(0,190),text:grpMailTxt(x).slice(0,8000),kind:'grp-appr',at:Date.now(),by:S.me}));grpMark(x.id+'|mail');n++}
+    toast(`נשלחו ${n} מיילים להורים – הם יוצאים מהמייל של הפנימייה תוך כמה דקות`+(noE.length?` · ${noE.length} בלי מייל`:''))}catch(e){fail(e)}finally{b.disabled=false;renderGrp()}}
 function grpList(){const m=new Map();(S.pa||[]).filter(isGrp).forEach(x=>{const k=(x.by||'')+'|'+x.at;if(!m.has(k))m.set(k,{k,t:x.reason.slice(GRP_P.length),from:x.from,back:x.backBy,at:x.at,byName:x.byName,items:[]});m.get(k).items.push(x)});return [...m.values()].sort((a,b)=>b.at-a.at)}
 async function grpCreate(b){const t=$('grpT').value.trim(),fv=$('grpF').value,bv=$('grpB').value,note=$('grpN').value.trim();
   if(!t){toast('כתבו לאן יוצאים');return}if(!fv){toast('בחרו מתי יוצאים');return}if(!S.grpSel.size){toast('בחרו תלמידים');return}
@@ -4302,12 +4315,12 @@ function renderGrp(){const el=$('grpBox');if(!el)return;const can=(has('out')||S
   for(const g of G){const ok=g.items.filter(x=>x.status==='ok').length,no=g.items.filter(x=>x.status==='no').length,pe=g.items.length-ok-no,open=S.grpOpen===g.k,sent=grpSentK();
     h+=`<div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span><b>🚌 ${esc(g.t)}</b><span class="meta" style="display:block">${g.from?esc(paWhen(g.from)):''}${g.back?' · חזרה '+esc(paWhen(g.back)):''}</span></span>
       <span class="cnt"><span class="pill ok">✓ ${ok} אישרו</span>${no?`<span class="pill bad">✗ ${no} לא אישרו</span>`:''}${pe?`<span class="pill">⏳ ${pe} ממתינים</span>`:''}</span></div>
-      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn small ${open?'':'primary'}" type="button" data-act="grpOpen" data-k="${esc(g.k)}">${open?'הסתר':'📤 שליחה להורים ומעקב'}</button><button class="btn small" type="button" data-act="grpCopy" data-k="${esc(g.k)}">📋 העתק רשימת מאושרים</button><button class="btn small" type="button" data-act="grpPr" data-k="${esc(g.k)}">🗂 תיק יציאה (PDF)</button>${can&&pe?`<button class="btn small" type="button" data-act="grpX" data-k="${esc(g.k)}">בטל בקשות שלא נענו</button>`:''}</div>`;
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn small ${open?'':'primary'}" type="button" data-act="grpOpen" data-k="${esc(g.k)}">${open?'הסתר':'📤 שליחה להורים ומעקב'}</button>${can&&pe?`<button class="btn small primary" type="button" data-act="grpMail" data-k="${esc(g.k)}">📧 שליחה לכל ההורים במייל</button>`:''}<button class="btn small" type="button" data-act="grpCopy" data-k="${esc(g.k)}">📋 העתק רשימת מאושרים</button><button class="btn small" type="button" data-act="grpPr" data-k="${esc(g.k)}">🗂 תיק יציאה (PDF)</button>${can&&pe?`<button class="btn small" type="button" data-act="grpX" data-k="${esc(g.k)}">בטל בקשות שלא נענו</button>`:''}</div>`;
     if(open){const its=g.items.slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||(S.students.get(a.sid)?.name||'').localeCompare(S.students.get(b.sid)?.name||'','he'));
       its.filter(x=>x.status==='pending'&&!S.grpPhL.has(x.sid)).forEach(x=>{S.grpPhL.add(x.sid);paPhones(x.sid).then(p=>{S.grpPh[x.sid]=p;renderGrp()})});
-      h+=`<span class="muted" style="font-size:.85rem">לחצו על כל הורה לפתיחת וואטסאפ עם הקישור האישי שלו, ושלחו. ההודעה לא נשלחת לבד.</span><div class="list">${its.map(x=>{const s=S.students.get(x.sid);if(!s)return '';const ph=S.grpPh[x.sid]||[],st=x.status;
+      h+=`<span class="muted" style="font-size:.85rem">אפשר לשלוח לכולם במייל בלחיצה אחת (📧 למעלה), או ללחוץ על כל הורה לפתיחת וואטסאפ עם הקישור האישי שלו. בוואטסאפ ההודעה לא נשלחת לבד.</span><div class="list">${its.map(x=>{const s=S.students.get(x.sid);if(!s)return '';const ph=S.grpPh[x.sid]||[],st=x.status;
         return `<div class="item" style="flex-wrap:wrap">${av(s)}<span class="name" style="flex:1">${esc(s.name)}<span class="meta">${esc(s.grade||'')}${x.pName&&st!=='pending'?' · '+esc(x.pName)+(x.rel?' ('+esc(x.rel)+')':''):''}${x.health?' · '+esc(PA_H[x.health]||'')+(x.hNote?': '+esc(x.hNote):''):''}${x.water&&st==='ok'?(x.swim?' · 🏊 יודע לשחות':' · ⚠️ לא אושר שיודע לשחות'):''}${x.sig?' · <a href="#" data-act="apSig" data-id="'+x.id+'">✍️ חתום</a>':''}</span></span><span class="chip ${st==='ok'?'ok':st==='no'?'bad':'warn'}">${st==='ok'?'✓ אישרו':st==='no'?'✗ לא אישרו':'⏳ ממתין'}</span>${st!=='pending'?`<button class="btn small" type="button" data-act="apDoc" data-id="${x.id}" title="מסמך אישור להדפסה / PDF">📄</button>`:''}
-          ${st==='pending'?`<div class="row" style="gap:6px;flex-basis:100%;flex-wrap:wrap">${ph.map(([n,p])=>{const k=x.id+'|'+waNum(p),dn=sent.has(k);return `<a class="btn small${dn?'':' primary'}" target="_blank" rel="noopener" data-act="grpSent" data-k="${esc(k)}" href="https://wa.me/${waNum(p)}?text=${encodeURIComponent(paTxt(x,n))}">${dn?'✓ נשלח ל':'💬 שלח ל'}${esc(n||'הורה')}</a>`}).join('')}${S.grpPhL.has(x.sid)&&!ph.length?'<span class="muted" style="font-size:.85rem">אין טלפון הורה בכרטיס</span>':''}<a class="btn small" target="_blank" rel="noopener" data-act="grpSent" data-k="${esc(x.id+'|any')}" href="https://wa.me/?text=${encodeURIComponent(paTxt(x,''))}">💬 למספר אחר</a></div>`:''}</div>`}).join('')}</div>`}
+          ${st==='pending'?`<div class="row" style="gap:6px;flex-basis:100%;flex-wrap:wrap">${sent.has(x.id+'|mail')?'<span class="chip ok" style="font-size:.8rem">✓ נשלח במייל</span>':''}${ph.map(([n,p])=>{const k=x.id+'|'+waNum(p),dn=sent.has(k);return `<a class="btn small${dn?'':' primary'}" target="_blank" rel="noopener" data-act="grpSent" data-k="${esc(k)}" href="https://wa.me/${waNum(p)}?text=${encodeURIComponent(paTxt(x,n))}">${dn?'✓ נשלח ל':'💬 שלח ל'}${esc(n||'הורה')}</a>`}).join('')}${S.grpPhL.has(x.sid)&&!ph.length?'<span class="muted" style="font-size:.85rem">אין טלפון הורה בכרטיס</span>':''}<a class="btn small" target="_blank" rel="noopener" data-act="grpSent" data-k="${esc(x.id+'|any')}" href="https://wa.me/?text=${encodeURIComponent(paTxt(x,''))}">💬 למספר אחר</a></div>`:''}</div>`}).join('')}</div>`}
     h+=`</div>`}
   if(!S.grpNew&&!G.length)h='';
   const keep=S.grpNew?{t:$('grpT')?.value,f:$('grpF')?.value,b:$('grpB')?.value,n:$('grpN')?.value,tr:$('grpTr')?.value,ni:$('grpNi')?.checked,w:$('grpW')?.checked}:null;
