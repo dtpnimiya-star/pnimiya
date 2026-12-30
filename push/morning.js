@@ -14,18 +14,21 @@ const nf = new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', m
 // pure: build one text per grade from the day's data (tested locally)
 function buildReports({ day, hmOf, students, night, wake, lights, status, notes, roster, app, mr }) {
   const prev = addD(day, -1), wt = app?.wakeTarget || '07:00', out = {};
-  const isLate = m => !!(m && m.s === 'up' && (m.late != null ? m.late : m.t && toMin(hmOf(m.t)) > toMin(wt)));
+  const ex = app?.excAt || '09:00';
+  const isExc = m => !!(m && m.s === 'up' && (m.wasNo || (m.t && toMin(hmOf(m.t)) >= toMin(ex))));   // abnormally late wake-up
+  const excTxt = m => (m.wasNo ? `סומן "לא קם"${m.noAt ? ' ב-' + hmOf(m.noAt) : ''}, ` : '') + (m.t ? 'קם ב-' + hmOf(m.t) : 'קם מאוחר');
+  const isLate = m => !!(m && m.s === 'up' && (isExc(m) || (m.late != null ? m.late : m.t && toMin(hmOf(m.t)) > toMin(wt))));
   const L = Object.entries(students).map(([id, s]) => ({ id, ...s }))
     .sort((a, b) => (a.room || '').localeCompare(b.room || '', 'he', { numeric: true }) || (a.name || '').localeCompare(b.name || '', 'he'));
   for (const s of L) {
-    const g = s.grade || '-'; const o = out[g] || (out[g] = { absent: [], noWake: [], sick: [], late: [], home: [], nnH: [], apAbs: [], noRoom: [], unm: [], slept: 0, woke: 0 });
+    const g = s.grade || '-'; const o = out[g] || (out[g] = { absent: [], noWake: [], sick: [], late: [], exc: [], home: [], nnH: [], apAbs: [], noRoom: [], unm: [], slept: 0, woke: 0 });
     notes.filter(x => x.night === prev && x.sid === s.id).forEach(x => o.nnH.push({ v: sevOf(x), t: s.name + ' – ' + String(x.text || '').replace(/^הערת לילה:\s*/, ''), at: x.at || 0 }));
     const n = night[s.id], m = wake[s.id], st = status[s.id];
     if (st && st.state === 'out') { o.home.push(s.name + (st.long ? ' (היעדרות ממושכת' + (st.reason ? ': ' + st.reason : '') + (st.to ? ', עד ' + fmtShort(st.to) : '') + ')' : st.reason ? ' (' + st.reason + ')' : '')); continue }
     if (!n || n.s === 'a') { if (n?.ap) o.apAbs.push(s.name + ' (' + n.r + ')'); else o.absent.push(s.name + (n?.r && n.r !== 'לא ידוע' ? ' (' + n.r + ')' : '')) }
     else { o.slept++; if (m && m.s === 'up') o.woke++; if (!m) o.unm.push(s.name) }
     { const lt = lights[s.id]; if (lt?.s === 'a') o.noRoom.push(s.name + (lt.r ? ' (' + lt.r + ')' : '')) }
-    if (m) { if (m.s === 'no') o.noWake.push(s.name); else if (m.s === 'sick') o.sick.push(s.name); else if (isLate(m)) o.late.push(s.name + (m.t ? ' – ' + hmOf(m.t) : '') + (m.r ? ' (' + m.r + ')' : '')) }
+    if (m) { if (m.s === 'no') o.noWake.push(s.name); else if (m.s === 'sick') o.sick.push(s.name); else if (isExc(m)) o.exc.push(s.name + ' – ' + excTxt(m) + (m.r ? ' (' + m.r + ')' : '')); else if (isLate(m)) o.late.push(s.name + (m.t ? ' – ' + hmOf(m.t) : '') + (m.r ? ' (' + m.r + ')' : '')) }
   }
   const duty = ((roster?.d || {})[rk(prev)] || []).map(x => x.n + (x.sh && x.sh !== 'כל המשמרת' ? ' (' + x.sh + ')' : '')).join(', ');
   const noMarks = !Object.keys(wake).length, res = {};
@@ -36,13 +39,13 @@ function buildReports({ day, hmOf, students, night, wake, lights, status, notes,
     if (duty) T.push('מדריך תורן בלילה: ' + duty, '');
     { const a = String(mr?.all || '').trim(), b = String(mr?.[g] || '').trim(); if (a || b) { T.push('הערות על הערב והלילה:'); if (a) T.push(a); if (b) T.push(b); T.push('') } }
     if (noMarks) T.push('⚠️ עד 08:30 לא נרשמו סימוני השכמה במערכת, לכן אין בדוח מידע על הקימה.', '');
-    else if (o.slept > 0 && o.woke === o.slept && !o.late.length) T.push('🟢 כולם קמו בזמן הבוקר.', '');
+    else if (o.slept > 0 && o.woke === o.slept && !o.late.length && !o.exc.length) T.push('🟢 כולם קמו בזמן הבוקר.', '');
     if (nightN.length) { T.push('🌙 הערות לילה על תלמידים (' + nightN.length + ')', 'דרגת חומרה: ⬜ קלה · 🟪 בינונית · ⬛ חמורה'); nightN.forEach(x => T.push('• ' + x)); T.push('') }
     sec('🔴 לא נכחו בפנימייה הלילה – לא באישור', o.absent); sec('לא נכחו בפנימייה הלילה – באישור', o.apAbs); sec('לא היו בחדר בכיבוי אורות', o.noRoom);
-    sec('🔴 לא קמו בבוקר', o.noWake); sec('חולים / נשארו בחדר', o.sick); sec('🟠 קמו באיחור', o.late);
+    sec('🔴 לא קמו בבוקר', o.noWake); sec('חולים / נשארו בחדר', o.sick); sec('🔴 קימה מאוחרת חריגה', o.exc); sec('🟠 קמו באיחור', o.late);
     if (!noMarks) sec('⚠️ עדיין לא סומנו בהשכמה', o.unm);
     sec('בבית / מחוץ לפנימייה', o.home);
-    if (!noMarks && !o.unm.length && !o.absent.length && !o.noWake.length && !o.sick.length && !o.late.length && !nightN.length) T.push('כל התלמידים נכחו וקמו בזמן.', '');
+    if (!noMarks && !o.unm.length && !o.absent.length && !o.noWake.length && !o.sick.length && !o.late.length && !o.exc.length && !nightN.length) T.push('כל התלמידים נכחו וקמו בזמן.', '');
     T.push('נשלח אוטומטית ממערכת הנוכחות של הפנימייה');
     res[g] = T.join('\n');
   }
